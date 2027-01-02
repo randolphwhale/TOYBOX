@@ -629,11 +629,11 @@ const defs = [
   },
   {
     ...common, id: 'rpg_level_zone', category: 'logic', label: 'Level Zone', size: [8, 4, 8], scaleMode: 'xyz', scaleLimits: [0.25, 20],
-    tags: ['rpg', 'zone', 'level', 'area', 'volume', 'difficulty', 'elite', 'kit:rpg'],
-    description: 'Foes inside this box get a level between Min and Max (unless they have their own). Elite: they are elites too. Invisible in play',
+    tags: ['rpg', 'zone', 'level', 'area', 'volume', 'difficulty'],
+    description: 'Enemies on Auto that start inside this box get a level between Min and Max. Invisible in play',
     props: {
       min: N('Min level', 3, 1, 50, 1, 'Lowest foe level here'), max: N('Max level', 5, 1, 50, 1, 'Highest foe level here'),
-      elite: BO('Elite zone', false, 'Every foe inside is an elite (x2.2 HP, better loot, more XP)'),
+      elite: { ...BO('Tougher', false, 'Every enemy inside has 2.2 times the health its level gives'), showIf: (p) => !!p.props?.elite }, // from before Rank went
     },
     buildMesh: (part, kit) => zoneMesh(part, kit),
     create: (part, ctx) => new LevelZone(part, ctx),

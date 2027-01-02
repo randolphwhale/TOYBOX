@@ -482,7 +482,8 @@ function numberControl(spec, vals, io, opts) {
   const { soft, hard, slider } = ranges(spec, unit);
   const step = spec.step ?? (soft[1] - soft[0] <= 2 ? 0.05 : soft[1] - soft[0] <= 20 ? 0.1 : 0.5);
   const badge = UNIT_BADGE[unit] || '';
-  const num = h('input', { class: 'tb-num', type: 'text', inputmode: 'decimal', spellcheck: 'false', value: mixed ? '' : fmt(v0, step), placeholder: mixed ? 'mixed' : '',
+  const say = (x, s) => (spec.zero && +x === 0 ? spec.zero : fmt(x, s)), read = (t, u) => (spec.zero && t.trim().toLowerCase() === spec.zero.toLowerCase() ? { ok: true, value: 0 } : parseTyped(t, u)); // zero: the word for 0, such as Auto
+  const num = h('input', { class: 'tb-num', type: 'text', inputmode: 'decimal', spellcheck: 'false', value: mixed ? '' : say(v0, step), placeholder: mixed ? 'mixed' : '',
     'data-tip': mixed ? 'Type a value for all, or +=1 / *2 to change each from its own value' : 'Type a value' + (badge ? ` (units like ${unit === 's' ? '500ms or 2min' : unit === 'm' ? '50cm' : unit === 'deg' ? '1/4 turn' : badge} work)` : '') + '. ↑ ↓ step, Shift ×10', 'aria-label': opts.label || key });
   const box = h('div', { class: 'tb-numbox' + (badge ? '' : ' nounit') }, num, badge ? h('span', { class: 'tb-unit' }, badge) : null);
   const wrap = h('div', { class: 'tb-numctl' });
@@ -504,18 +505,18 @@ function numberControl(spec, vals, io, opts) {
     const x = applyTyped(r, v0); const c = clampTo(x, hard);
     if (c !== x) { setNote(key, limitText(x, c)); shake(); }
     else if (slider && (c > soft[1] + 1e-9 || c < soft[0] - 1e-9)) setNote(key, `Past the usual ${nice(soft[0])}–${nice(soft[1])}${badge} range: fine, just check it in play.`, 'info');
-    num.value = fmt(c, step); stretch(c); if (rng) { rng.value = c; rng.style.setProperty('--p', pct(c)); }
+    num.value = say(c, step); stretch(c); if (rng) { rng.value = c; rng.style.setProperty('--p', pct(c)); }
     io.commit(+c.toFixed(4));
   };
-  num.addEventListener('change', () => { if (num.value.trim() === '' && mixed) return; commitTyped(parseTyped(num.value, unit)); });
+  num.addEventListener('change', () => { if (num.value.trim() === '' && mixed) return; commitTyped(read(num.value, unit)); });
   num.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') { num.blur(); return; }
-    if (e.key === 'Escape') { num.value = mixed ? '' : fmt(v0, step); num.blur(); return; }
+    if (e.key === 'Escape') { num.value = mixed ? '' : say(v0, step); num.blur(); return; }
     if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
       e.preventDefault(); const k = (e.shiftKey ? 10 : e.altKey ? 0.1 : 1) * step * (e.key === 'ArrowUp' ? 1 : -1);
       if (mixed && io.commitEach) { commitTyped({ ok: true, op: '+', n: k }); return; }
-      const cur = parseTyped(num.value, unit); const base = cur.ok && !cur.op ? cur.value : +v0;
-      const x = snapStep(clampTo(base + k, hard), Math.min(step, Math.abs(k))); num.value = fmt(x, step); stretch(x);
+      const cur = read(num.value, unit); const base = cur.ok && !cur.op ? cur.value : +v0;
+      const x = snapStep(clampTo(base + k, hard), Math.min(step, Math.abs(k))); num.value = say(x, step); stretch(x);
       if (rng) { rng.value = x; rng.style.setProperty('--p', pct(x)); }
       io.live(x); clearTimeout(num._t); num._t = setTimeout(() => io.commit(x), 450);
     }
@@ -525,7 +526,7 @@ function numberControl(spec, vals, io, opts) {
     if (!mixed) stretch(+v0);
     rng.style.setProperty('--p', pct(mixed ? (lo + hi) / 2 : +v0));
     if (mixed) rng.style.opacity = '0.6';
-    rng.addEventListener('input', () => { const x = +rng.value; num.value = fmt(x, step); rng.style.setProperty('--p', pct(x)); rng.style.opacity = ''; wrap.classList.toggle('over', x > soft[1] + 1e-9 || x < soft[0] - 1e-9); io.live(x); });
+    rng.addEventListener('input', () => { const x = +rng.value; num.value = say(x, step); rng.style.setProperty('--p', pct(x)); rng.style.opacity = ''; wrap.classList.toggle('over', x > soft[1] + 1e-9 || x < soft[0] - 1e-9); io.live(x); });
     rng.addEventListener('change', () => io.commit(+rng.value));
     wrap.append(rng);
   } else num.classList.add('wide'), box.style.flex = '1';
@@ -542,7 +543,7 @@ function numberControl(spec, vals, io, opts) {
         const dx = ev.clientX - x0; if (!moved && Math.abs(dx) < 3) return; moved = true; document.body.style.cursor = 'ew-resize';
         const k = (ev.shiftKey ? 0.1 : 1) * per * dx;
         if (base === null) return; // mixed: scrub needs one value; type +=/-= instead
-        last = snapStep(clampTo(base + k, hard), ev.shiftKey ? step / 10 : step); num.value = fmt(last, step); stretch(last);
+        last = snapStep(clampTo(base + k, hard), ev.shiftKey ? step / 10 : step); num.value = say(last, step); stretch(last);
         if (rng) { rng.value = last; rng.style.setProperty('--p', pct(last)); }
         io.live(last);
       };

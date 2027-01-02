@@ -1,6 +1,7 @@
 import {balance} from './Balance.js';
 import { coinBonus } from '../core/coinBonus.js';
 import { cleanHealth } from '../core/health.js';
+import { wholeLevel } from '../systems/enemyLevels.js';
 import { heroIdNow } from '../core/heroIds.js';
 import {areaParts} from './Areas.js';
 import {cleanMoveset} from '../play/player/moveset.js';
@@ -155,6 +156,7 @@ function wholeGame(op) {
   if (isObj(op.time) && Object.keys(op.time).length) o.time = clone(op.time);
   if (isObj(op.coinBonus)) { const b = coinBonus(op); if (b.give !== 'channel') delete b.channel; o.coinBonus = b; }
   const health = isObj(op.health) && cleanHealth(op.health); if (health) o.health = health;
+  const foes = wholeLevel(op.enemyLevel); if (foes) o.enemyLevel = foes;
   const rows = cleanRows(op.systems); if (Object.keys(rows).length) o.systems = rows;
   const wardrobe = cleanWardrobe(op.wardrobe); if (wardrobe) o.wardrobe = wardrobe;
   const weapons = cleanWeapons(op.weapons); if (weapons) o.weapons = weapons;

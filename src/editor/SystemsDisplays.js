@@ -1,6 +1,5 @@
 // Systems & displays in the editor (w's decisions 2, 3 and 4, 2026-12-23): one list of the game systems and on-screen displays a level
-// uses, the same list for the whole game, the note that says which piece turned a system on, and the question before one enemy with a
-// level would turn a level into an RPG. What each row means: game/systemsList.js. How it is stored: game/systemsRecord.js.
+// uses, the same list for the whole game, the note that says which piece turned a system on. What each row means: game/systemsList.js. How it is stored: game/systemsRecord.js.
 import { icon } from './icons.js';
 import { h, roomySelect } from './dom.js';
 import { Batch, PatchParts, SetExt, SetSettings } from './History.js';
@@ -143,7 +142,7 @@ export function gameList(G, commit, cls) {
 
 // ------------------------------------------------------------------ when a piece brings a system with it
 export function watchSystems(ed) {
-  const store = ed.store; let known = null, needed = new Set(), t = 0, asking = false;
+  const store = ed.store; let known = null, needed = new Set(), t = 0;
   const needs = () => { const level = store.getLevel(); return neededIn({ ...level, settings: inForce(level) }, openGame()); };
   const now = () => { const level = store.getLevel(); return systemsIn({ ...level, settings: inForce(level) }, openGame()); };
   const learn = () => { try { known = new Set(now().keys()); needed = new Set(needs().keys()); } catch (e) { known = new Set(); needed = new Set(); } };
@@ -156,20 +155,11 @@ export function watchSystems(ed) {
     for (const [id, u] of used) {
       if (before.has(id) || !u.types.length) continue;
       const s = SYSTEM[id], piece = ed.def?.(u.types[0])?.label || 'This piece';
-      if (id === 'rpg' && u.why && rows.rpg?.enemies === undefined && rows.rpg?.on !== true && !asking) { ask(piece); continue; }
       if (rows[id]?.on === false) ed.ui?.toast?.(`${s.label} is off in this level, so ${piece} is only scenery. Turn it on in Systems & displays.`, 'info', 5000);
       else if (canStop(s)) ed.ui?.toast?.(`${piece} turned on ${s.label}. You can turn it off in Systems & displays.`, 'info', 4000);
     }
   };
   const later = (ms = 250) => { if (!t) t = setTimeout(() => { try { look(); } catch (e) { console.error('[systems] watch', e); } }, ms); };
-  function ask(piece) {
-    asking = true; let answered = false;
-    const answer = (yes) => { if (answered) return; answered = true; asking = false; setRow(ed, 'rpg', { enemies: yes }, yes ? 'RPG on' : 'No RPG: more health only'); learn(); ed.ui.modal.close(); if (!yes) ed.ui.toast(`${piece} just gets more health.`, 'info', 2600); };
-    ed.ui.modal.show({ title: 'Turn on RPG for this level?', iconName: 'backpack', color: '#8a5cf6', size: 'small',
-      body: h('div', { class: 'tb-confirm' }, h('p', {}, `You gave ${piece} a level. RPG adds hero levels, stats, a bag and loot to the whole level. Without it, a level only gives an enemy more health.`)),
-      foot: [h('button', { class: 'tb-act', onclick: () => answer(false) }, 'No, just more health'), h('button', { class: 'tb-act primary', onclick: () => answer(true) }, 'Turn on RPG')],
-      onClose: () => answer(false) });
-  }
   store.on('reset', () => { clearTimeout(t); t = 0; learn(); });
   for (const e of ['added', 'changed', 'ext']) store.on(e, () => later());
   store.on('removed', () => later()); store.on('settings', () => later());

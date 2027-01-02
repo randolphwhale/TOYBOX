@@ -4,10 +4,10 @@
 //   settings.species, in a level and for a whole game (game.options.species): { <id>: record }. A level's record wins; null takes it away
 //   record = { name, kind: 'enemy_walker', keys: ['body', '8a5a2e'], orig: '#8a5a2e', hex: '#d03030' | null, ...what it carries }
 //     keys   where $look keeps the main colour of that model; orig: its colour as made; hex: the species' colour, null for as made
-//   It carries: $lvl, $rank, $hp (times the health), $power (times the damage), $inside. An enemy's own setting always wins over them.
+//   It carries: $lvl, $hp, $power, $xp (systems/enemyLevels.js), $rank from before, $inside. An enemy's own setting always wins over them.
 //   props.$species = false: only the colour, not the species.
 import { nowKind } from '../systems/pieceEra.js';
-export const CARRIES = ['$lvl', '$rank', '$hp', '$power', '$inside'];
+export const CARRIES = ['$lvl', '$rank', '$hp', '$power', '$xp', '$inside'];
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v), hex6 = (v) => (typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v.toLowerCase() : null);
 
 // the main colour a piece was given, or null when it is as made
@@ -33,7 +33,7 @@ export function cleanSpecies(all) {
   const out = {}; if (isObj(all)) for (const [id, s] of Object.entries(all).slice(0, 300)) {
     if (!/^[\w-]{1,60}$/.test(id)) continue; if (s === null) { out[id] = null; continue; } if (!isObj(s) || typeof s.kind !== 'string') continue;
     const r = { name: String(s.name || 'Species').slice(0, 40), kind: s.kind, keys: (Array.isArray(s.keys) ? s.keys : []).filter((k) => typeof k === 'string').slice(0, 40), orig: hex6(s.orig), hex: hex6(s.hex) };
-    const lvl = num(s.$lvl, 1, 50), hp = num(s.$hp, 0.1, 50), power = num(s.$power, 0.1, 20); if (lvl) r.$lvl = Math.round(lvl); if (hp && hp !== 1) r.$hp = hp; if (power && power !== 1) r.$power = power;
+    const lvl = num(s.$lvl, 1, 50), hp = num(s.$hp, 0.1, 50), power = num(s.$power, 0.1, 20); if (lvl) r.$lvl = Math.round(lvl); if (hp && hp !== 1) r.$hp = hp; if (power && power !== 1) r.$power = power; const xp = num(s.$xp, 0, 50); if (xp !== undefined && xp !== 1) r.$xp = xp;
     if (s.$rank === 'elite' || s.$rank === 'boss') r.$rank = s.$rank; if (isObj(s.$inside)) r.$inside = s.$inside; out[id] = r;
   }
   return Object.keys(out).length ? out : null;

@@ -79,12 +79,10 @@ try {
   await test('an older level that hides its clock still shows the last ten seconds', async () => {
     await play({ settings: { timeLimit: 14, hud: { timer: 'off' } } }); assert.equal(await ev(() => seen('.hud .hud-timer')), false); await run(5); await sleep(400); assert.equal(await ev(() => seen('.hud .hud-timer')), true); await stop();
   });
-  await test('an enemy level asks before RPG; no means more health and no RPG', async () => {
-    const give = async () => { await load({ parts: [['enemy_walker', [4, 0.5, -4]]] }); await ev(() => app.store.patchParts([{ id: 'p3', patch: { props: { $lvl: 6 } } }])); await until(() => /Turn on RPG for this level/.test(document.querySelector('.tb-modal')?.textContent || '')); };
-    const answer = async (t) => { await ev((x) => [...document.querySelectorAll('.tb-modal button')].find((b) => b.textContent === x).click(), t); await sleep(300); };
-    await give(); await shot('ask'); await answer('No, just more health'); assert.deepEqual((await settings()).systems, { rpg: { enemies: false } });
+  await test('an enemy level asks nothing and brings no RPG; RPG comes from the list', async () => {
+    await load({ parts: [['enemy_walker', [4, 0.5, -4]]] }); await ev(() => app.store.patchParts([{ id: 'p3', patch: { props: { $lvl: 6 } } }])); await sleep(900); assert.equal(await ev(() => !!document.querySelector('.tb-modal')?.getClientRects().length), false); assert.equal((await settings()).systems, undefined);
     await play(); assert.deepEqual(await ev(() => [Object.keys(app.world.ctx.kits), app.world.entities.find((e) => e.part?.type === 'enemy_walker').hp > 1, seen('.hud .hud-hearts')]), [[], true, true]); await stop();
-    await give(); await answer('Turn on RPG'); await play(); assert.deepEqual(await ev(() => [Object.keys(app.world.ctx.kits), seen('.rpg-hud'), seen('.hud .hud-hearts')]), [['rpg'], true, false]);
+    await load({ settings: { systems: { rpg: { on: true } } } }); await play(); assert.deepEqual(await ev(() => [Object.keys(app.world.ctx.kits), seen('.rpg-hud'), seen('.hud .hud-hearts')]), [['rpg'], true, false]);
     await ev(() => app.world.ctx.displays.set('rpg', false)); await sleep(900); assert.deepEqual(await ev(() => [solid('.rpg-hud'), seen('.hud .hud-hearts')]), [false, false]); // Lad needs it: it rests, and comes back when it matters
     await ev(() => { app.world.ctx.kits.rpg.state.xp += 3; }); await until(() => solid('.rpg-hud')); await stop();
   });

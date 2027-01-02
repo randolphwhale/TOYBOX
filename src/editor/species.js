@@ -7,9 +7,10 @@ import { viewState } from './rulesView.js'; // the game board sets game and edit
 import { mainArea } from '../game/forPlay.js';
 import { healthOf } from '../core/health.js';
 import { inForce } from './SystemsDisplays.js';
+import { heroWords } from './heroWords.js';
 import { palette, coverage } from '../gfx/appearance.js';
 import { colourFamilies, slotDesign } from '../gfx/paletteShades.js';
-import { enemyHpMul, enemyDmgMul } from '../systems/enemyLevels.js';
+import { ofLevel, strengthOf, adjusted, adjustTo, placeLevel, wholeLevel } from '../systems/enemyLevels.js';
 import { whenFor } from '../parts/insideRules.js';
 import { CARRIES, speciesOf, speciesLike, asSpecies, given, paintOf, mergeSpecies, cleanSpecies } from '../parts/speciesRules.js';
 
@@ -28,7 +29,7 @@ const CSS = `
 `;
 let styled = false;
 const style = () => { if (!styled) { styled = true; document.head.append(h('style', { id: 'tb-species' }, CSS)); } };
-const inGame = () => viewState.game?.() || null, NAMES = { $lvl: 'level', $rank: 'rank', $hp: 'health', $power: 'power', $inside: 'what is inside' };
+const inGame = () => viewState.game?.() || null, NAMES = { $lvl: 'level', $rank: 'health', $hp: 'health', $power: 'damage', $xp: 'XP', $inside: 'what is inside' };
 
 // every species that counts in this level
 export const speciesHere = (level) => mergeSpecies(inGame()?.options?.species, mainArea(level)?.settings?.species, level?.settings?.species);
@@ -88,18 +89,23 @@ function render(el, c) {
   style(); const ed = c.ed, level = ed.store.getLevel(), p0 = c.parts[0], def = c.defs[0], kind = p0.type, same = c.parts.every((p) => p.type === kind), all = speciesHere(level), mine = c.parts.map((p) => speciesOf(p, all)), hit = mine.every((m) => m?.[0] === mine[0]?.[0]) ? mine[0] : null;
   const [id, s] = hit || [], eff = c.parts.map((p) => asSpecies(p, all).props || {}), own = c.parts.length === 1 ? changedHere(p0) : [...new Set(c.parts.flatMap(changedHere))], some = Object.entries(all).filter(([, x]) => x.kind === kind);
 
-  // how strong it is
-  const life = healthOf(inForce(level));
-  const row = (key, label, spec, off, tip) => {
-    const vals = eff.map((p) => p[key] ?? off), mark = s && own.includes(key), store = (v) => (v === off && s?.[key] === undefined ? undefined : v);
-    const ctl = c.control(spec, vals, { live: (v) => c.live(key, store(v)), commit: (v) => c.set(key, store(v), label) }, { key: 'species' + key, label });
-    el.append(c.row(label, ctl, false, tip, { cls: mark ? 'tb-sp-own' : '', reset: mark ? h('button', { class: 'tb-sp-back', 'data-tip': `Back to ${s.name}`, 'aria-label': `Back to the species: ${label}`, html: icon('undo', 14), onclick: () => c.set(key, undefined, `${label} as ${s.name}`) }) : null }));
+  // how strong it is: Level moves the other three, and each of them can be adjusted alone (systems/enemyLevels.js)
+  const life = healthOf(inForce(level)), place = placeLevel(inForce(level), level.ext), lvlOf = (p) => wholeLevel(p.$lvl) || place || 1, W = heroWords(level);
+  const back = (tip, label, go) => h('button', { class: 'tb-sp-back', 'data-tip': tip, 'aria-label': `${tip}: ${label}`, html: icon('undo', 14), onclick: go });
+  { const vals = eff.map((p) => wholeLevel(p.$lvl)), mark = s && own.includes('$lvl'), store = (v) => (v === 0 && !s?.$lvl ? undefined : v);
+    const ctl = c.control({ type: 'number', min: 0, max: 50, soft: [0, 50], hard: [0, 50], step: 1, int: true, zero: 'Auto' }, vals, { live: (v) => c.live('$lvl', store(v)), commit: (v) => c.set('$lvl', store(v), 'Level') }, { key: 'species$lvl', label: 'Level' });
+    el.append(c.row('Level', ctl, false, W(`Moves its health, damage and XP together. All the way left is Auto: ${place ? `level ${place}, as set for this place` : 'it follows Lad\u2019s level'}, unless it stands in a Level Zone.`), { cls: mark ? 'tb-sp-own' : '', reset: mark ? back(`Back to ${s.name}`, 'Level', () => c.set('$lvl', undefined, `Level as ${s.name}`)) : null })); }
+  const part = (key, label, top, tip) => {
+    const all3 = eff.map((p) => +({ $hp: 'health', $power: 'damage', $xp: 'xp' }[key] && strengthOf(p, lvlOf(p))[{ $hp: 'health', $power: 'damage', $xp: 'xp' }[key]]).toFixed(2)), mark = s && own.includes(key), mine = eff.some((p) => adjusted(p, key));
+    const store = (v) => { const k = adjustTo(eff[0], key, v, lvlOf(eff[0])); return k === undefined && s?.[key] !== undefined ? 1 : k; }, most = Math.max(top, 2 * ofLevel[key](Math.max(...eff.map(lvlOf))));
+    const ctl = c.control({ type: 'number', min: key === '$xp' ? 0 : 0.1, max: most, soft: [key === '$xp' ? 0 : 0.5, most], hard: [key === '$xp' ? 0 : 0.1, 500], step: key === '$power' && life.points || key === '$hp' ? 0.1 : 0.5, unit: 'x' }, all3, { live: (v) => c.live(key, store(v)), commit: (v) => c.set(key, store(v), label) }, { key: 'species' + key, label });
+    const reset = mark ? back(`Back to ${s.name}`, label, () => c.set(key, undefined, `${label} as ${s.name}`)) : mine && !s ? back('Back to what its level gives', label, () => drop(c, key === '$power' ? [key] : [key, '$rank'], `${label} as its level`)) : null;
+    el.append(c.row(label, ctl, false, tip, { cls: mark || (mine && !s) ? 'tb-sp-own' : '', reset }));
   };
-  row('$lvl', 'Level', { type: 'number', min: 0, max: 50, soft: [0, 50], hard: [0, 50], step: 1, int: true }, 0, '0 follows Level Zones or the RPG settings. Without RPG in the level, a higher level is more health.');
-  row('$rank', 'Rank', { type: 'select', options: [{ value: 'normal', label: 'Normal' }, { value: 'elite', label: 'Elite' }, { value: 'boss', label: 'Boss' }] }, 'normal', 'Elite: 2.2 times the health and better loot. Boss: 1.5 times the health and big loot.');
-  row('$hp', 'Health', { type: 'number', min: 0.5, max: 10, soft: [0.5, 10], hard: [0.1, 50], step: 0.5, unit: 'x' }, 1, 'Times its health. 1 is as made.');
-  row('$power', 'Power', { type: 'number', min: 0.5, max: 5, soft: [0.5, 5], hard: [0.1, 20], step: life.points ? 0.1 : 0.5, unit: 'x' }, 1, 'Times the damage it does to Lad. 1 is as made. ' + (life.points ? `An ordinary hit takes ${life.hit} here, so 1.2 takes ${Math.round(life.hit * 1.2)}.` : 'Hearts are whole, so one heart stays the least it takes.'));
-  { const e = eff[0], lvl = Math.max(1, +e.$lvl || 1), hp = enemyHpMul(lvl) * (e.$rank === 'elite' ? 2.2 : e.$rank === 'boss' ? 1.5 : 1) * (e.$hp || 1); if (c.parts.length === 1 && (hp !== 1 || lvl > 1)) el.append(h('p', { class: 'tb-xnote' }, `All together ${+hp.toFixed(2)} times its health` + (lvl > 1 ? `, and in an RPG level ${+(enemyDmgMul(lvl) * (e.$power || 1)).toFixed(2)} times its damage.` : '.'))); }
+  part('$hp', 'Health', 10, 'Times the health it is made with. Adjust it, and it keeps that much more or less when Level moves.');
+  part('$power', 'Damage', 5, W('Times what its hits take from Lad. ') + (life.points ? `An ordinary hit takes ${life.hit} here, so 1.2 takes ${Math.round(life.hit * 1.2)}.` : 'Hearts are whole, so it rounds to whole hearts, and one is the least.'));
+  part('$xp', 'XP', 10, W('Times the XP Lad gets for beating it, where he earns XP. 0 gives none.'));
+  if (eff.length === 1 && strengthOf(eff[0], lvlOf(eff[0])).health > 1) el.append(h('p', { class: 'tb-xnote' }, 'It is tougher than as made, so a stomp takes some of its health instead of finishing it.'));
   if (!same) return void el.append(h('p', { class: 'tb-xnote' }, 'Pick enemies of one kind to see its species.'));
 
   // the species of this kind, as colours
@@ -133,6 +139,6 @@ export const speciesSection = {
   id: 'species', title: 'Level & species', icon: 'enemies', order: 6, first: true, color: '#e4572e', startsOpen: true,
   appliesTo: (c) => c.defs.length > 0 && c.defs.every((d) => d?.category === 'enemies' && whenFor(d)),
   isOn: (c) => c.parts.some((p) => changedHere(p).some((k) => k !== '$inside') || speciesOf(p, speciesHere(c.ed.store.getLevel()))),
-  summary: (c) => { const all = speciesHere(c.ed.store.getLevel()), s = c.parts.length === 1 && speciesOf(c.parts[0], all)?.[1], e = asSpecies(c.parts[0], all).props || {}; return [s && s.name, c.parts.length === 1 && e.$lvl ? 'Level ' + e.$lvl : '', c.parts.length === 1 && e.$rank && e.$rank !== 'normal' ? e.$rank : ''].filter(Boolean).join(' · ') || 'As made'; },
+  summary: (c) => { const all = speciesHere(c.ed.store.getLevel()), s = c.parts.length === 1 && speciesOf(c.parts[0], all)?.[1], e = asSpecies(c.parts[0], all).props || {}; return [s && s.name, c.parts.length === 1 && e.$lvl ? 'Level ' + e.$lvl : ''].filter(Boolean).join(' · ') || 'As made'; },
   render,
 };

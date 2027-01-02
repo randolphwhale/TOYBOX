@@ -26,7 +26,7 @@ import { matchesSchedule } from '../../systems/calendar.js';
 import { CLASSIC_HERO, heroIdNow, renameSkills } from '../../core/heroIds.js';
 import { clothesName } from '../../play/player/ladwear.js';
 import * as THREE from 'three';
-import { STAT_IDS, STATS, BASE_STAT, LEVEL_CAP, POINTS_PER_LEVEL, SKILL_POINTS_PER_LEVEL, HP_PER_HEART, xpToNext, enemyHpMul, enemyDmgMul, killXp,
+import { STAT_IDS, STATS, BASE_STAT, LEVEL_CAP, POINTS_PER_LEVEL, SKILL_POINTS_PER_LEVEL, HP_PER_HEART, xpToNext, enemyDmgMul, killXp, RANKS,
   DISPLAY_SCALE, derive, hitFamily, gearBlock, gearEffects, statLine, rollGear, SLOTS, wearableFor, RARITY, AFFIX } from './data/stats.js';
 import { CONSUMABLE, KEY_ITEM, itemInfo, STACK } from './data/items.js';
 import { rollLoot, lootTable } from './data/loot.js';
@@ -37,6 +37,7 @@ import { ROLES, ARCHETYPE, bondRank } from './data/companions.js';
 import { EnemyBase } from '../../parts/enemies_base.js';
 import { getWeapon } from '../../systems/api.js';
 import { cleanHealth } from '../../core/health.js';
+import { placeLevel, strengthOf } from '../../systems/enemyLevels.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const _v = new THREE.Vector3(), _w = new THREE.Vector3();
@@ -188,9 +189,7 @@ export function createRpg(ctx, world) {
   const isFoe = (e) => !!e && e.isEnemy && !e.isPal && !e.isNPC && !e.friendly && !e.isProjectile && e !== ctx.player && !e.isCompanion;
   function areaLevel(pos) {
     if (pos) for (const z of R.zones) if (z.contains(pos)) return z.lvlAt(rng);
-    const el = cfg.enemyLevel;
-    if (el === 'auto' || el == null || el === '') return Math.max(1, S.lvl);
-    return clamp(Math.round(+el) || 1, 1, LEVEL_CAP);
+    return placeLevel(ctx.settings, level.ext) || Math.max(1, S.lvl);
   }
   function rankOf(e) {
     const r = e.part?.props?.$rank; if (r === 'boss' || r === 'elite' || r === 'normal') return r;
@@ -202,13 +201,13 @@ export function createRpg(ctx, world) {
     if (R.enemies.has(e) || !isFoe(e) || e.dead) return;
     const P = e.part?.props || {};
     let lvl = Number.isFinite(+P.$lvl) && +P.$lvl > 0 ? Math.round(+P.$lvl) : null;
-    if (lvl == null) { lvl = areaLevel(e.pos); if ((cfg.enemyLevel === 'auto' || cfg.enemyLevel == null) && !R.zones.some((z) => z.contains(e.pos)) && cfg.spread) lvl += Math.round((rng() * 2 - 1) * cfg.spread); }
+    if (lvl == null) { lvl = areaLevel(e.pos); if (!placeLevel(ctx.settings, level.ext) && !R.zones.some((z) => z.contains(e.pos)) && cfg.spread) lvl += Math.round((rng() * 2 - 1) * cfg.spread); }
     lvl = clamp(lvl, 1, LEVEL_CAP);
     const rank = rankOf(e);
     const hp0 = Number.isFinite(e.hp) ? e.hp : 1;
-    const mul = enemyHpMul(lvl) * ((rank==='boss'?tune.boss:tune.health)??1) * (rank === 'elite' ? 2.2 : rank === 'boss' ? 1.5 : 1) * (P.$hp > 0 ? +P.$hp : 1);
+    const power = strengthOf(P, lvl), mul = power.health * ((rank==='boss'?tune.boss:tune.health)??1) * (rank === 'elite' && !P.$rank ? 2.2 : 1); // a Level Zone from before Rank went can still make elites
     if (Number.isFinite(hp0) && hp0 > 0) { e.hp = Math.max(1, Math.round(hp0 * mul)); if ('maxHp' in e || e.isBoss) e.maxHp = e.hp; if (e._w3maxHp != null) e._w3maxHp = e.hp; if (e._bbMax != null) e._bbMax = e.hp; }
-    const info = { lvl, rank, maxHp: e.hp, hp0, loot: P.$loot || null };
+    const info = { lvl, rank, xp: power.xp / lvl / (P.$rank === rank ? RANKS[rank] : 1), maxHp: e.hp, hp0, loot: P.$loot || null };
     e.rpg = info; R.enemies.set(e, info);
   }
   function nearestEnemy(pos, r) { if (!pos) return null; let best = null, bd = r * r; for (const [e] of R.enemies) { if (e.dead || e.dying) continue; const d = e.pos.distanceToSquared(pos); if (d < bd) { bd = d; best = e; } } return best; }
@@ -439,7 +438,7 @@ export function createRpg(ctx, world) {
   }
   function onEnemyDied(p) {
     const e = p?.entity; const info = e && R.enemies.get(e); if (!info) return; e._rpgDefeatCounted = true;
-    const xp = killXp(info.lvl, info.rank, S.lvl); giveXp(xp, 'defeat');
+    giveXp(killXp(info.lvl, info.rank, S.lvl) * info.xp, 'defeat');
     const fr = e.def?.franchise || e.part?.franchise || 'meadow';
     const table = info.loot || (info.rank === 'boss' ? 'boss' : info.rank === 'elite' ? fr + '_elite' : fr + '_common');
     if (!ctx.inside?.replacesLoot(e) && rng() < cfg.lootRate) { const drops = roll(lootTable(table, ext) ? table : 'meadow_common', { level: info.lvl, extraRoll: info.rank !== 'normal' }); if (drops.length) spawnDrops(e.pos, drops); }

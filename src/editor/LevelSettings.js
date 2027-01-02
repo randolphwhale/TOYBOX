@@ -51,6 +51,7 @@ import { musicSection } from './MusicRoom.js';
 import { coinBonus } from '../core/coinBonus.js';
 import { coinBonusControls } from './coinBonusControls.js';
 import { healthOf } from '../core/health.js';
+import { placeLevel } from '../systems/enemyLevels.js';
 import { healthControls } from './healthControls.js';
 import { runs } from '../game/systems.js';
 import { dyingControls } from './dyingSection.js';
@@ -131,6 +132,8 @@ export function levelSettingsSections(ui, ed, startPowerupPicker, powerupList) {
     deathZoneRow(ed),
     own('timeLimit', h('div', {}, row('Time limit', ui.controlNum({ min: 0, max: 600, step: 10 }, st.timeLimit ?? 0, (v) => set({ timeLimit: v }, 'Time limit'))),
       h('p', { class: 'tb-row-note' }, (st.timeLimit ?? 0) > 0 ? `${st.timeLimit} seconds to finish` : 'In seconds. 0 = no timer'))),
+    own('enemyLevel', h('div', {}, row('Enemy level', ui.controlNum({ min: 0, max: 50, step: 1, int: true, zero: 'Auto' }, placeLevel(st, lvl.ext), (v) => set({ enemyLevel: v }, 'Enemy level'))),
+      h('p', { class: 'tb-row-note' }, heroWords(lvl)(placeLevel(st, lvl.ext) ? `Enemies here are level ${placeLevel(st, lvl.ext)}, unless their own panel says otherwise` : 'Auto = enemies follow Lad\u2019s level')))),
     own('foeTurns', h('div', {}, row('Foes at once', ui.controlNum({ min: 0, max: 8, step: 1 }, st.foeTurns ?? 0, (v) => set({ foeTurns: v }, 'Foes at once'))),
       h('p', { class: 'tb-row-note' }, (st.foeTurns ?? 0) > 0 ? `At most ${st.foeTurns} go for the hero at once. The rest circle and wait` : '0 = they all come at once'))),
     own('foeAlarm', h('div', {}, row('Foes call for help', ui.controlNum({ min: 0, max: 15, step: 1 }, st.foeAlarm ?? 5, (v) => set({ foeAlarm: v }, 'Foes call for help'))),
