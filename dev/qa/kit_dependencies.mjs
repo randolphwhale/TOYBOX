@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {engine,makeWorld} from './lib.mjs';
 import {kitsFor} from '../../src/kits/load.js';
+import {isKartPiece} from '../../src/parts/ownKarts.js';
 import {sampleLevel} from '../../src/sampleLevel.js';
 const {registry}=await engine();
 const level=(type,props={},ext={})=>({version:1,name:'Kit probe',settings:{},ext,parts:[
@@ -31,13 +32,20 @@ gift.dispose();
 for (const [verb,kit] of Object.entries({giveAbility:'quest',giveCard:'cards',setView:'view',resetPuzzle:'puzzle',addScore:'mode',startRace:'kart',startBattle:'battle'})){
   assert.deepEqual(kitsFor(level(null,{}, {rules:[{then:[{do:verb}]}]}),true),[kit]);
 }
-let tracks=0;
+assert.deepEqual(kitsFor(level(null,{}, {rules:[{then:[{do:'startQuest'}]}]}),true),[]);
+let tracks=0, karts=0;
 for (const d of registry.allDefs().filter(d=>d.kit==='kart' && !/^(kt|kart)_/.test(d.id))){
   const w=await makeWorld(level(d.id));
   const track=w.ctx.kits.kart.track.service;
   track.ensure();
-  assert.ok(track.segs.some(s=>s.partType===d.id),d.id);
-  tracks++;
+  if (isKartPiece(d.id)) {
+    assert.ok(probe(w)?.isKart,d.id);
+    assert.ok(!track.segs.some(s=>s.partType===d.id),d.id);
+    karts++;
+  } else {
+    assert.ok(track.segs.some(s=>s.partType===d.id),d.id);
+    tracks++;
+  }
   w.dispose();
 }
-console.log('PASS vendors, dungeon chest, gift, rule loading and',tracks,'themed tracks');
+console.log('PASS vendors, dungeon chest, gift, rule loading,',karts,'karts and',tracks,'themed tracks');
