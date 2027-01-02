@@ -14,7 +14,7 @@ import {hazardRange} from '../../../systems/hazards.js';
 //     respawnAt(pos, yawRad), jump(vy), freeze via .frozen, crane(reason) (toy-crane recovery)
 //     fields: pos (owner.pos), yaw (camera-friendly heading), quat (full orientation incl. loops), up, fwd, speed, lat, airborne,
 //       mode ('track'|'free'|'crane'|'cannon'), seg/s/u (track coords), driftDir, charge, tier (0..3), boostK, boostT, hitKind,
-//       invulnT, hopT, airT, gliding, trickT, spinVis, tumble, steerVis, slipVis, surface (SURFACES entry), onMag, underwater, coins
+//       invulnT, hopT, airT, gliding, trickT, steerVis, slipVis, surface (SURFACES entry), onMag, underwater, coins
 //     callbacks (optional): onTier(t), onMiniTurbo(t), onLand(), onWall(hard), onTrick(kind), onCrane(), onBoost(src)
 //   KartEntity (part kart_racer, created through kart_racer.create -> createKart): a mountable kart. Race-facing API:
 //     isKart, pos, yaw, speed (get/set), topSpeed, boosting, boostT, boost(), hitReact(), freeze(on), respawnAt(), setTopMul(m),
@@ -41,10 +41,12 @@ import { rewindTable } from '../../../play/rewindOrder.js';
 import { SafeSpots } from '../../../play/safeSpots.js';
 import { clearOf, driveBody } from '../drive/body.js';
 import { DriveFx } from '../drive/fx.js';
+import { HitLook } from '../drive/hits.js';
 import { getFamily } from '../../../input/glyphs.js';
 import { OWN_KARTS } from '../../../parts/ownKarts.js';
 import { hereFor } from '../../../systems/pieceEra.js';
 import { FEEL, USUAL, SLIDERS, SPARKS } from '../../../play/kartFeel.js';
+import { STATS } from '../drive/stats.js';
 import { Recorder } from '../drive/record.js';
 
 export const TUNE = {
@@ -92,7 +94,7 @@ export class KartBody {
     this.body = { pos: this.pos, vel: new THREE.Vector3(), radius: 0.8, height: 1.0, stepHeight: 0.45, grounded: false, owner };
     this.driftDir = 0; this.charge = 0; this.tier = 0; this.hopT = 0; this.airT = 0; this.airborne = false; this.groundT = 0;
     this.boostK = 0; this.boostT = 0; this.kickT = 0; this.hitKind = null; this.hitT = 0; this.hitCap = 1; this.invulnT = 0; this.stunT = 0;
-    this.frozen = false; this.spinVis = 0; this.tumble = 0; this.steerVis = 0; this.slipVis = 0; this.wallT = 0; this.vy = 0;
+    this.frozen = false; this.steerVis = 0; this.slipVis = 0; this.wallT = 0; this.vy = 0;
     this.trickT = 0; this.trickKind = null; this.trickDur = 0; this.trickArm = 0; this.trickPress = -9; this.tricked = false; this.flipVis = 0;
     this.gliding = false; this.kiteK = 0; this.lipFlags = 0; this.wheelie = 0; this.wheelieT = 0; this.autoT = 0;
     this.coins = 0; this.surface = SURFACES[0]; this.onMag = false; this.underwater = false; this.padCd = 0; this.ringCd = new Map();
@@ -122,6 +124,7 @@ export class KartBody {
     if (this.invulnT > 0 && kind !== 'bump' && kind !== 'wobble') return false;
     this.hitKind = kind; this.hitT = H.t; this.hitCap = H.cap; this.speed *= H.speedTo; this.lat *= H.speedTo;
     if (kind !== 'wobble' && kind !== 'bump') { this._dropDrift(); this.boostT = 0; this.invulnT = H.t + TUNE.invuln; this.coins = Math.max(0, this.coins - H.coins); }
+    this.onHurt?.(kind, H.t);
     if (H.up) { if (this.mode === 'track' && !(this._flags() & (FLAG.STICK | FLAG.MAG))) this._takeoff(H.up); else if (this.mode === 'free') this.vy = H.up; }
     return true;
   }
@@ -237,8 +240,6 @@ export class KartBody {
     // bikes: wheelie on a straight with the throttle held (small top-speed gain, cancelled by steering or a hit)
     if (carve && this.traits.bike && grounded && !this.driftDir && thr > 0.8 && Math.abs(steer) < 0.12 && sp > 8) { this.wheelieT += dt; if (this.wheelieT > 0.5) this.wheelie = Math.min(1, this.wheelie + dt * 3); }
     else { this.wheelieT = 0; this.wheelie = Math.max(0, this.wheelie - dt * 5); }
-    if (hk === 'spin') this.spinVis += dt * 14; else if (hk === 'tumble' || hk === 'launch') this.tumble += dt * 9;
-    else { this.spinVis = damp(this.spinVis % (Math.PI * 2), 0, 0.08, dt); this.tumble = damp(this.tumble % (Math.PI * 2), 0, 0.08, dt); }
     this.steerVis = damp(this.steerVis, steer, 0.08, dt); this.slipVis = damp(this.slipVis, this.driftDir * (carve ? 0.18 : 0.42), 0.1, dt);
     // tricks (3.6): press Trick (or Hop) as you leave a lip, or any time in the air
     if (air && !this.tricked && !this.gliding && (trickEdge || hopEdge) && (this.trickArm > 0 || this.airT > 0.15)) this._startTrick(steer);
@@ -699,7 +700,6 @@ export class KartBody {
     }
     if (c.mesh) { c.mesh.position.copy(w).addScaledVector(bw, claw); c.mesh.quaternion.copy(c.turn); c.mesh.userData.setOpen?.(t < c.tGrab || t > c.tDown ? 1 : 0); c.mesh.visible = true; }
     S.toHere(w, this.pos); this.up.set(0, 1, 0).applyQuaternion(_q); this.fwd.set(0, 0, 1).applyQuaternion(_q); S.toHere(this.up, this.up); S.toHere(this.fwd, this.fwd);
-    this.tumble = damp(this.tumble % (Math.PI * 2), 0, 0.1, dt); this.spinVis = damp(this.spinVis % (Math.PI * 2), 0, 0.1, dt);
     this.body.vel.set(0, 0, 0); this._orient();
     if (t >= c.D) { const spot = S.toHere(c.to), f = S.toHere(c.fw); this._endCrane(); this.respawnAt(spot, Math.atan2(f.x, f.z)); this.invulnT = TUNE.invuln; }
   }
@@ -707,7 +707,7 @@ export class KartBody {
   dispose() { this._endCrane(); }
 }
 
-export const DriveBody = driveBody(KartBody); // the new driving (drive/body.js)
+export const DriveBody = driveBody(KartBody, TUNE.baseTop); // the new driving (drive/body.js)
 
 // the crane's carry path: straight up from `from` (sideways first if a road is overhead), across at a height that clears every road
 // surface between the two points, straight down onto `to`; corners rounded. -> {len, at(k 0..1, out)} (arc-length parametrised)
@@ -777,10 +777,11 @@ export class KartEntity extends Entity {
     this.stats = kartStats(OWN_KARTS[part.type] ? part.type : pr.body || 'sprocket', pr.wheels || 'standard', pr.kite || 'standard', DRIVER_FOR(ctx, pr));
     this.refs = this.object3D.userData?.refs || {}; this.vis = this.refs.vis || null; if (this.refs.boxes) this.rideBoxes = this.refs.boxes; this.vel = new THREE.Vector3(); this.aiControl = null;
     this.rider = null; this.inp = null; this.sparkT = 0; this.engineT = 0; this.t = 0; this.startWindow = this.stats.traits.startWindow || 1;
-    this._ctl = { steer: 0, throttle: 0, brake: 0, drift: false, hop: false, trick: false, respawn: false };
+    this._ctl = { steer: 0, throttle: 0, brake: 0, drift: false, hop: false, trick: false, respawn: false }; this.hurt = new HitLook();
     this.setDrive(ctx.level?.settings?.kartDrive !== 'old'); // 'old': the driving before 28 December 2026, kept to compare with and for the rivals
   }
   // the new driving or the old one, also while it is being driven: it goes on from the same place at the same speed
+  setSeven(seven) { this.stats = { ...this.stats, ...seven }; this.kb.setStats(this.stats); } // its seven stats, changed while it stands there (the garage; the test page)
   setDrive(on) {
     const was = this.kb, ctx = this.ctx, pr = this.part.props || {}, self = this;
     if (was && !!was.drive === !!on) return;
@@ -790,6 +791,7 @@ export class KartEntity extends Entity {
     k.onTier = (t) => { burst(ctx, 'sparkle', self.pos.clone().setY(self.pos.y + 0.3), { count: 8, color: (k.drive ? SPARKS : TIER_COLORS)[t] }); if (self.ridden) sfx(ctx, 'ui', { pitch: 1 + t * 0.2, volume: 0.3 }); };
     k.onMiniTurbo = (t) => { if (!k.drive) burst(ctx, 'fire', self._behind(1.3), { count: 6 + t * 4 }); sfx(ctx, 'whoosh', { pos: self.pos, pitch: 1 + t * 0.15 }); };
     k.onWall = (hard) => { if (hard) burst(ctx, 'star', self.pos.clone().setY(self.pos.y + 0.6), { count: 5 }); else if (Math.random() < 0.3) burst(ctx, 'sparkle', self.pos.clone().setY(self.pos.y + 0.3), { count: 1, color: 0xffd23f }); };
+    k.onHurt = (kind, secs) => { this.hurt.start(kind, secs, k.lat); this.heroTrick = null; };
     k.onTrick = () => { if (k.drive) self.heroTrick = { t: 0, dur: 0, q: 0, up: 0 }; burst(ctx, 'sparkle', self.pos.clone().setY(self.pos.y + 0.8), { count: 6, color: 0xffffff }); };
     k.onCrane = () => { if (self.ridden) { try { ctx.ui?.toast?.('Crane lift! (-2 coins)', 'info', 1200); } catch (e) { /* */ } } };
   }
@@ -809,7 +811,7 @@ export class KartEntity extends Entity {
   boost(k, t, src) { return this.kb.boost(k, t, src); }
   hitReact(kind) { return this.kb.hitReact(kind); }
   freeze(on) { this.kb.frozen = !!on; }
-  respawnAt(pos, yaw) { this.kb.respawnAt(pos, yaw); this.yaw = this.kb.yaw; this.setPose(this.pos, this.yaw); this.seatRider(); }
+  respawnAt(pos, yaw) { this.hurt.stop(); this.kb.respawnAt(pos, yaw); this.yaw = this.kb.yaw; this.setPose(this.pos, this.yaw); this.seatRider(); }
   setTopMul(m) { this.kb.topMul = Number.isFinite(m) ? m : null; }
   jump(v) { this.kb.jump(v); }
   crane(reason) { return this.kb.craneLift(reason); }
@@ -838,8 +840,8 @@ export class KartEntity extends Entity {
     this.kb.wheel = 0; if(this.pilot)this.hidePlayer=this.pilot.visible=false; this.rider = null; this.inp = null; resetRider(p); }
   seatRider() {
     if (!this.ridden) return; const p = this.ctx.player; const s = this.seatOffset; const k = this.kb;
-    const lift = k.drive ? k.lift + (this.heroTrick ? 0.8 * this.heroTrick.up : 0) : this.vis ? this.vis.position.y : 0;
-    _a.set(s[0], s[1] + lift, s[2]).applyQuaternion(k.quat); p.pos.copy(this.pos).add(_a); p.yaw = this.yaw; if (p.vel) p.vel.copy(this.vel);
+    const lift = k.drive ? k.lift + (this.heroTrick ? 0.8 * this.heroTrick.up : 0) : this.hopY || 0;
+    this.hurt.move(_a.set(s[0], s[1] + lift, s[2])).applyQuaternion(k.quat); p.pos.copy(this.pos).add(_a); p.yaw = this.yaw; if (p.vel) p.vel.copy(this.vel);
   }
   _behind(d) { const k = this.kb; return this.pos.clone().addScaledVector(k.fwd, -d).addScaledVector(k.up, 0.35); }
   _controls() {
@@ -889,12 +891,14 @@ export class KartEntity extends Entity {
     if (vis) {
       // full orientation relative to the yaw the World applies, then slip, hop, tricks, hits and bike lean on top
       _q.setFromAxisAngle(UPV, this.yaw).invert().multiply(k.quat); vis.quaternion.copy(_q);
-      let rx = -k.tumble - k.wheelie * 0.35, ry = -k.slipVis + k.spinVis, rz = k.drive ? -k.roll : k.driftDir * 0.08;
+      let rx = -k.wheelie * 0.35, ry = -k.slipVis, rz = k.drive ? -k.roll : k.driftDir * 0.08;
       if (k.trickT > 0 || k.flipVis > 0) { const a = Math.min(1, k.flipVis) * Math.PI * 2; if (k.drive) { const q = Math.min(1, k.flipVis), a = (1 - (1 - q) ** 2) * Math.PI * 2, s = Math.sin(q * Math.PI); if (k.trickKind === 'twirl') { ry += Math.sin(a) * 0.6; rx -= s * 0.35; } else { ry += k.trickKind === 'spinR' ? -a : a; rx -= s * (k.trickKind === 'flip' ? 0.5 : 0.2); } } else if (k.trickKind === 'flip') rx -= a; else if (k.trickKind === 'spinL') ry += a; else if (k.trickKind === 'spinR') ry -= a; else rz += a; }
       if (k.traits.bike) rz += -k.steerVis * 0.35 * clamp(Math.abs(sp) / 12, 0, 1);
       _q.setFromEuler(_pose.set(rx, ry, rz)); vis.quaternion.multiply(_q);
       const sq = k.squash > 0 ? 1 - Math.sin((k.squash / 0.18) * Math.PI) * 0.18 : 1; vis.scale.set(1 / Math.sqrt(sq), sq, 1 / Math.sqrt(sq));
-      const hop = k.drive ? k.lift : k.hopT > 0 ? Math.sin((k.hopT / 0.25) * Math.PI) * 0.3 : 0; vis.position.copy(k.upV || k.up).multiplyScalar(hop).applyQuaternion(_q.setFromAxisAngle(UPV, -this.yaw));
+      const hop = k.drive ? k.lift : k.hopT > 0 ? Math.sin((k.hopT / 0.25) * Math.PI) * 0.3 : 0; this.hopY = hop * k.up.y; vis.position.copy(k.upV || k.up).multiplyScalar(hop).applyQuaternion(_q.setFromAxisAngle(UPV, -this.yaw));
+      if (k.mode === 'crane') this.hurt.stop(); const beat = this.hurt.update(dt); this.hurt.wear(vis);
+      if (beat) { burst(ctx, beat === 'land' ? 'poof' : 'star', this.pos.clone().addScaledVector(k.up, 0.3), { count: beat === 'land' ? 10 : 5 }); sfx(ctx, beat === 'land' ? 'land' : 'spring', { pos: this.pos, volume: 0.6 }); }
     }
     if (this.fx) { this.fx.update(dt, ctx); return; }
     // particles: drift sparks by tier, boost flame, dust, bubbles
@@ -913,6 +917,11 @@ export class KartEntity extends Entity {
   dispose() { this.kb.dispose(); this.fx?.dispose(); if (this.rider) resetRider(this.rider); }
 }
 const k_input = (e, inp) => (e.kb.drive ? inp.kart : null); // play/kartInput.js
+// For a trick the hero's pose turns to look back over the kart. The camera is there on a road, but not over a half-pipe or beside a
+// wall, where the kart points up or across. So while the trick lifts them from the seat, whoever it is turns the way the camera
+// looks, and the same pose ends up facing the player everywhere (w, 30 December 2026).
+const _face = new THREE.Quaternion(), LEVEL = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.24, 0, 0)), ROUND = new THREE.Quaternion(0, 1, 0, 0);
+function faceCamera(root, trick, cam) { if (trick?.up > 0 && cam) root.quaternion.slerp(_face.copy(cam.quaternion).multiply(ROUND).multiply(LEVEL), trick.up); }
 function resetRider(p) { const root = p?.model?.root; if (root) { root.rotation.x = 0; root.rotation.z = 0; } }
 
 // ================================================================== per-World kart system: rider roll, kart bumps, slipstream
@@ -927,7 +936,8 @@ function ensureSystem(ctx) {
     // after the player model posed itself: roll the rider with the kart on loops, banks and mag rails
     frameUpdate: () => {
       const p = ctx.player, m = p?.mounted, root = p?.model?.root; if (!root) return;
-      if (m?.isKart && m.kb) { root.quaternion.copy(m.kb.quat); if (p.gravityFrame) root.quaternion.premultiply(p.gravityFrame.q); ctx.worldRef?.gravity?.turning(root.quaternion); root.userData.kartRolled = true; }
+      if (m?.isKart && m.kb) { root.quaternion.copy(m.kb.quat); if (p.gravityFrame) root.quaternion.premultiply(p.gravityFrame.q); ctx.worldRef?.gravity?.turning(root.quaternion); root.userData.kartRolled = true;
+        m.hurt.wearRider(root); faceCamera(root, m.heroTrick, ctx.camera?.camera); }
       else if (root.userData.kartRolled) { root.userData.kartRolled = false; root.rotation.x = 0; root.rotation.z = 0; }
     },
     dispose: () => { SYSTEMS.delete(ctx); },
@@ -955,7 +965,7 @@ function systemUpdate(ctx, dt) {
       }
       if (a.speed > 10 && d < TUNE.slipDist && d > 2) { const c = (dx * a.fwd.x + dy * a.fwd.y + dz * a.fwd.z) / d; if (c > Math.cos(TUNE.slipCone * Math.PI / 180)) slip = true; }
     }
-    if (slip) { a.slipT = (a.slipT || 0) + dt; if (a.slipT > TUNE.slipTime) { a.slipT = 0; a.boost(TUNE.slip.k, TUNE.slip.t, 'slip'); } } else a.slipT = Math.max(0, (a.slipT || 0) - dt * 2);
+    if (slip) { a.slipT = (a.slipT || 0) + dt; a.slipAt = a.slipT / TUNE.slipTime; if (a.slipT > TUNE.slipTime) { a.slipT = 0; a.boost(TUNE.slip.k, TUNE.slip.t, 'slip'); } } else { a.slipT = Math.max(0, (a.slipT || 0) - dt * 2); a.slipAt = 0; }
   }
 }
 
@@ -978,7 +988,7 @@ export function spawnKart(ctx, o = {}) {
 }
 export function install(ctx) {
   ensureSystem(ctx);
-  return { kartType: hereFor('kart_racer', ctx.level), FEEL, USUAL, SLIDERS, createBody, createKart, spawnKart, TUNE, HITS, TIER_COLORS, karts: () => (ctx.worldRef?.entities || []).filter((e) => e?.isKart && e.kb) };
+  return { kartType: hereFor('kart_racer', ctx.level), FEEL, USUAL, SLIDERS, STATS, createBody, createKart, spawnKart, TUNE, HITS, TIER_COLORS, karts: () => (ctx.worldRef?.entities || []).filter((e) => e?.isKart && e.kb) };
 }
 export const id = 'kart_physics';
 setKartCore({ createKart, createBody, spawnKart, TUNE });

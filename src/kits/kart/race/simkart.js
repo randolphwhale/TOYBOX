@@ -3,7 +3,7 @@
 // coins (+1% top speed each), weight, wall scrape and off-road slowdown. Not an Entity: the owner (rival entity) shares `pos`.
 //   new SimKart(owner, ctx, {stats, weight}) ; step(dt, ctl, env) with ctl = {steer -1..1, throttle 0..1, brake 0..1, drift, hop}
 //   env = {top (m/s, class and coins applied), track?, offroad (0..1 extra slow), grip (0..1)}; boost(k, t, src); hitReact(kind) -> bool
-//   fields: speed, yaw, airborne, driftDir, charge, tier (0..3), boostK, boostT, hitKind, hitT, frozen, spinVis
+//   fields: speed, yaw, airborne, driftDir, charge, tier (0..3), boostK, boostT, hitKind, hitT, frozen
 import * as THREE from 'three';
 import { clamp, approach, wrapAngle, damp } from '../../../core/math.js';
 import { BOOST, HIT, INVULN_AFTER_HIT } from './data.js';
@@ -22,7 +22,7 @@ export class SimKart {
     this.body = { pos: this.pos, vel: new THREE.Vector3(), radius: 0.8, height: 1.0, stepHeight: 0.5, grounded: false, owner };
     this.driftDir = 0; this.charge = 0; this.tier = 0; this.hopT = 0; this.airT = 0; this.airborne = false;
     this.boostK = 0; this.boostT = 0; this.kickT = 0; this.hitKind = null; this.hitT = 0; this.hitCap = 1; this.invulnT = 0;
-    this.frozen = false; this.spinVis = 0; this.tumble = 0; this.trickQ = false; this.trickT = 0; this.lastGround = new THREE.Vector3().copy(this.pos);
+    this.frozen = false; this.trickQ = false; this.trickT = 0; this.lastGround = new THREE.Vector3().copy(this.pos);
     this.steerVis = 0; this.slipVis = 0; this.wallT = 0;
   }
   get isSim() { return true; }
@@ -36,6 +36,7 @@ export class SimKart {
     if (this.invulnT > 0 && kind !== 'bump' && kind !== 'wobble') return false;
     this.hitKind = kind; this.hitT = H.t; this.hitCap = H.cap; this.speed *= H.speedTo;
     if (kind !== 'wobble' && kind !== 'bump') { this.driftDir = 0; this.charge = 0; this.tier = 0; this.boostT = 0; this.invulnT = H.t + INVULN_AFTER_HIT; }
+    this.onHurt?.(kind, H.t);
     if (H.up) { this.vy = H.up; this.airborne = true; }
     if (kind === 'tumble') this.vy = Math.max(this.vy, 5);
     return true;
@@ -90,8 +91,6 @@ export class SimKart {
       yawRate = steer * (1.9 - 0.6 * clamp(sp / Math.max(1, top0), 0, 1)) * hand * spK * Math.sign(this.speed || 1) * (0.6 + 0.4 * grip);
       this.lat = damp(this.lat, 0, 0.12 / Math.max(0.3, grip), dt);
     }
-    if (hitK === 'spin') this.spinVis += dt * 14; else if (hitK === 'tumble' || hitK === 'launch') this.tumble += dt * 9;
-    else { this.spinVis = damp(this.spinVis % (Math.PI * 2), 0, 0.08, dt); this.tumble = damp(this.tumble % (Math.PI * 2), 0, 0.08, dt); }
     this.yaw = wrapAngle(this.yaw - yawRate * dt * (grounded ? 1 : 0.55));
     this.steerVis = damp(this.steerVis, steer, 0.08, dt); this.slipVis = damp(this.slipVis, this.driftDir * 0.42, 0.1, dt);
     // velocity

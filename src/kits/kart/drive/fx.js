@@ -50,6 +50,9 @@ export class DriveFx {
     this.flames = []; for (const x of [-px, px]) for (let i = 0; i < 2; i++) { const m = new THREE.Mesh(flame, i ? this.yellow : this.orange); m.position.set(x, py, pz); m.renderOrder = 3; this.group.add(m); this.flames.push([m, i ? 0.6 : 1]); }
     // wind: thin streaks standing round the way ahead, passing back over the kart
     const n = 16; this.wind = new THREE.InstancedMesh(new THREE.BoxGeometry(0.014, 0.014, 1.9), glow(0xffffff, 0.5), n); this.wind.frustumCulled = false; this.wind.renderOrder = 3; this.lanes = Array.from({ length: n }, (_, i) => [((i * 0.618) % 1) * Math.PI * 1.25 - 0.12 * Math.PI, 2.5 + ((i * 0.37) % 1) * 1.7, (i * 0.53) % 1]); this.group.add(this.wind); this.m = new THREE.Matrix4(); this.gust = 0;
+    // slipstream: the air behind the kart ahead, closing round this one as pale blue streaks that thicken until the boost
+    const c = 20; this.air = new THREE.InstancedMesh(new THREE.OctahedronGeometry(1).scale(0.042, 0.042, 1.9), glow(0xd8f2ff, 0.7), c); this.air.frustumCulled = false; this.air.renderOrder = 3; this.air.visible = false; this.pull = 0; this.group.add(this.air);
+    this.flow = Array.from({ length: c }, (_, i) => { const n = i >> 1, a = -0.15 + ((n * 0.618) % 1) * 1.25; return [i % 2 ? Math.PI - a : a, 1.15 + ((n * 0.41) % 1) * 0.6, (n / 10 + (i % 2) * 0.45 + ((n * 0.27) % 1) * 0.1) % 1]; }); // as many on each side, none across the driver
   }
   update(dt, ctx) {
     const e = this.kart, k = e.kb, sp = Math.abs(k.speed); this.t += dt; this.next -= dt;
@@ -58,6 +61,12 @@ export class DriveFx {
     this.hot.color.setHex(SPARKS[n]); const grow = n ? 0.75 + n * 0.22 : 0;
     this.sparks.forEach((m, i) => { m.visible = drifting && n > 0; const q = 0.75 + 0.35 * Math.sin(this.t * 61 + i * 2.1); m.scale.setScalar(grow * q * (i % 2 ? 0.5 : 1)); m.rotation.z = this.t * (i % 2 ? -23 : 19) + i; });
     const f = boost ? Math.min(1, k.boostT * 5) * (0.8 + k.boostK) : 0; this.flames.forEach(([m, s], i) => { m.visible = f > 0; m.scale.set(s, s, s * f * (0.85 + 0.3 * Math.sin(this.t * 53 + i * 1.7))); });
+    const draft = boost ? 0 : k.slipAt || 0; this.pull += (draft - this.pull) * (1 - Math.exp(-dt * (draft > this.pull ? 10 : 6))); this.air.visible = e.ridden && this.pull > 0.04;
+    if (this.air.visible) {
+      this.air.material.opacity = 0.2 + 0.6 * this.pull; const thick = 0.5 + 0.9 * this.pull; this.rush = (this.rush || 0) + dt * (1.1 + 1.5 * this.pull);
+      this.flow.forEach(([a, r, p], i) => { const u = (this.rush + p) % 1, z = 8 - u * 11.5, near = Math.min(1, Math.abs(z) / 5), w = (0.45 + (r - 0.45) * (1 - near * 0.55)) * 1.15, s = thick * Math.min(1, u * 5, (1 - u) * 5); // narrow at the kart ahead, wide round this one
+        this.m.makeScale(s, s, 0.6 + 0.5 * this.pull).setPosition(Math.cos(a) * w, 0.55 + Math.sin(a) * w, z); this.air.setMatrixAt(i, this.m); }); this.air.instanceMatrix.needsUpdate = true;
+    }
     this.gust += ((boost ? 1 : 0) - this.gust) * (1 - Math.exp(-dt * 7)); const on = e.ridden && this.gust > 0.03; this.wind.visible = on;
     if (on) { this.wind.material.opacity = 0.5 * this.gust; this.lanes.forEach(([a, r, p], i) => { const z = 14 - (((this.t * 2.4 + p) % 1) * 17); this.m.makeTranslation(Math.cos(a) * r, 0.9 + Math.sin(a) * r, z); this.wind.setMatrixAt(i, this.m); }); this.wind.instanceMatrix.needsUpdate = true; }
     if (this.next <= 0) {
@@ -92,5 +101,5 @@ export class DriveFx {
     a.engine(true, { pitch: 0.75 + gear * 0.28 + within * 0.62 + (boost ? 0.35 : 0) - (k.gliding ? 0.3 : 0), hold: 0.25 }); this.audio = a;
   }
   quiet() { if (this.audio) { try { this.audio.engine(false); } catch (e) { /* */ } this.audio = null; } }
-  dispose() { this.quiet(); this.wings?.dispose(); this.heart?.removeFromParent(); this.pink?.dispose(); this.group.removeFromParent(); for (const g of this.shapes) g.dispose(); this.wind.geometry.dispose(); this.wind.material.dispose(); this.wind.dispose(); for (const m of [this.hot, this.white, this.orange, this.yellow]) m.dispose(); }
+  dispose() { this.quiet(); this.wings?.dispose(); this.heart?.removeFromParent(); this.pink?.dispose(); this.group.removeFromParent(); for (const g of this.shapes) g.dispose(); this.air.geometry.dispose(); this.air.material.dispose(); this.air.dispose(); this.wind.geometry.dispose(); this.wind.material.dispose(); this.wind.dispose(); for (const m of [this.hot, this.white, this.orange, this.yellow]) m.dispose(); }
 }

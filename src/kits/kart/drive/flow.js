@@ -61,7 +61,7 @@ export const flow = (Base) => class Flow extends Base {
   _pressed(ctl) { const now = !!ctl.drift, p = now && !this.wasDrift; this.wasDrift = now; return p; }
   // sparks as in a drift, only quicker; leaving pays them
   _build(dt, times) { this.grindT += dt; const n = this.grindT >= times[2] ? 3 : this.grindT >= times[1] ? 2 : this.grindT >= times[0] ? 1 : 0; if (n > this.tier) { this.tier = n; this.onTier?.(n); } }
-  _pay() { const n = this.tier; this.tier = 0; this.grindT = 0; if (n) { this.boost(FEEL['boost' + n], FEEL['time' + n] * this.n.turbo, 'mt'); this.onMiniTurbo?.(n); } }
+  _pay() { const n = this.tier; this.tier = 0; this.grindT = 0; if (n) { this.boost(FEEL['boost' + n] * this.n.kick, FEEL['time' + n] * this.n.turbo, 'mt'); this.onMiniTurbo?.(n); } }
   // the charged jump: held = the drift key, straight = it is not a drift. Called every step on the road
   _chargeUp(dt, steer, held, ok) {
     if (held && ok && !(this.jumpT > 0)) this.jumpT = 1e-4; // also when he lands with it held

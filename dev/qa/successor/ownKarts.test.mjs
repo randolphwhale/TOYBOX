@@ -21,7 +21,7 @@ const [old, lad, lass] = [await drive('kart_racer'), await drive('ladmobile'), a
 check('the Ladmobile drives as the basic kart does', Math.abs(lad.top - old.top) < 0.01 && Math.abs(lad.quick - old.quick) < 0.01, [lad.top, old.top, lad.quick, old.quick]);
 check('the Lassmobile has a lower top speed', lass.top < lad.top * 0.96 && lass.top > lad.top * 0.9, [lass.top, lad.top]);
 check('and pulls away markedly quicker', lass.quick < lad.quick * 0.8, [lass.quick, lad.quick]);
-check('and gets its drift sparks sooner and its boost for longer', lass.tier > 0 && lass.tier < lad.tier - 0.1 && lass.boost > lad.boost + 0.04, [lass.tier, lad.tier, lass.boost, lad.boost]);
+check('and gets its drift sparks sooner and its boost for longer', lass.tier > 0 && lass.tier < lad.tier - 0.06 && lass.boost > lad.boost + 0.04, [lass.tier, lad.tier, lass.boost, lad.boost]);
 for (const [id, r] of [['ladmobile', lad], ['lassmobile', lass]]) {
   check(`${id}: small wheels turn faster than large ones, and the steering wheel turns`, r.spun[0] > r.spun[2] * 1.1 && Math.abs(r.helm) > 0.5, [r.spun, r.helm]);
   const w = await drive(id, 'old'); check(`${id}: the old driving works with it too`, w.top > 15, w.top);

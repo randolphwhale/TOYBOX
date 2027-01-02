@@ -1253,6 +1253,7 @@ export const KART_CLASSES = { breezy: { label: 'Breezy', scale: 0.8, autoDrift: 
 export function kartStats(body = 'sprocket', wheels = 'standard', kite = 'standard', driver = 'middle') {
   const B = OWN_KARTS[body] || KART_BODIES.find((b) => b.id === body) || KART_BODIES[0], W = KART_WHEELS.find((w) => w.id === wheels) || KART_WHEELS[0], K = KART_KITES.find((k) => k.id === kite) || KART_KITES[0], D = DRIVER_CLASSES[driver] || {};
   const out = {}; for (const k of KART_STATS) out[k] = clamp(5 + (B.d[k] || 0) + (W.d[k] || 0) + (D[k] || 0), 1, 10);
+  if (OWN_KARTS[body]) for (const k of ['offroad', 'arsenal']) out[k] = clamp(5 + (B.d[k] || 0), 1, 10);
   out.traits = { ...W.traits, ...B.traits, offroad: (B.traits.offroad ?? 1) * (W.traits.offroad ?? 1) }; out.style = B.style; out.kite = { sink: 1, speed: 1, turn: 1, dive: 1, updraft: 1, ...K.k }; out.body = B.id; out.wheels = W.id; out.kiteId = K.id;
   return out;
 }

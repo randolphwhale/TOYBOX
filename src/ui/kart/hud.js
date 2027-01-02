@@ -77,7 +77,7 @@ export class KartHud {
     this.acc += dt; this.mapAcc += dt;
     const pr = R.playerRec, L = this.L; const st = R.state; const racing = !!R.ctrl;
     // overlays every frame (cheap opacity writes)
-    const h = pr.handle; const boosting = h && (h.kind === 'sim' ? h.ent.sim.boostT > 0 : h.boostT > 0);
+    const h = pr.handle; const boosting = h && (h.kind === 'sim' ? h.ent.sim.boostT > 0 : (h.kind === 'kit' ? h.ent.boostT : h.boostT) > 0);
     this.ovSlip.style.opacity = pr.slipT > 0.3 ? String(Math.min(1, pr.slipT / 1.2)) : '0';
     this.ovFog.style.opacity = pr.fx.fog > 0 ? String(Math.min(1, pr.fx.fog) * 0.85) : '0';
     this.ovStar.style.opacity = pr.fx.star > 0 ? '1' : '0';

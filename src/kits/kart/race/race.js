@@ -553,12 +553,13 @@ export class KartRace {
     } else r.towS = null;
   }
   _slip(r, dt) {
-    const h = r.handle; if (!h || h.speed < 10) { r.slipT = 0; return; }
+    const h = r.handle; if (!h || h.speed < 10) { r.slipT = 0; if (h?.ent?.kb) h.ent.kb.slipAt = 0; return; }
     const fy = h.yaw, fx = Math.sin(fy), fz = Math.cos(fy); let ok = false;
     for (const o of this.racers) {
       if (o === r || !o.handle || o.out) continue; const dx = o.handle.pos.x - h.pos.x, dz = o.handle.pos.z - h.pos.z; const d = Math.hypot(dx, dz);
       if (d < 2 || d > 14) continue; const cos = (dx * fx + dz * fz) / d; if (cos > Math.cos(12 * Math.PI / 180)) { ok = true; break; }
     }
+    if (h.ent?.kb) h.ent.kb.slipAt = ok ? Math.min(1, r.slipT / 1.2) : 0; // drawn in drive/fx.js
     if (ok) { r.slipT += dt; if (r.slipT >= 1.2) { r.slipT = 0; h.boost(BOOST.slip.k, BOOST.slip.t, 'slip'); if (r.isPlayer) { sfx(this.ctx, 'whoosh', { pitch: 1.2 }); } } }
     else r.slipT = Math.max(0, r.slipT - dt * 3);
   }

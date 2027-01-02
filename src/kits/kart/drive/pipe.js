@@ -41,9 +41,9 @@ export const pipe = (Base) => class extends Base {
     if ((up < FEEL.pipeLeast && !asked) || steep < 0.94 || this.frozen) { // along the top
       this._take(v.addScaledVector(set(_i, sp.eU), -out * side)); if (steep > 0.6 && Math.abs(vt) > 8) { this.coping = true; this.boost(0.16, 0.25, 'strip'); } return false;
     }
-    const n = this.tier; this._dropDrift(); if (n) { this.boost(FEEL['boost' + n], FEEL['time' + n] * this.n.turbo, 'mt'); this.onMiniTurbo?.(n); }
+    const n = this.tier; this._dropDrift(); if (n) { this.boost(FEEL['boost' + n] * this.n.kick, FEEL['time' + n] * this.n.turbo, 'mt'); this.onMiniTurbo?.(n); }
     this.pipeFly = v.length(); this.mode = 'pipe'; this.airborne = true; this.airT = 0; this.groundT = 0; this.pipeSide = side; this.pipeH = 0.02;
-    this.pipeV = clamp(FEEL.pipeUp + up * FEEL.pipeLift, 8, 24); const way = vt || this.along.dot(T) || 1; this.pipeVt = Math.sign(way) * Math.max(4, Math.abs(vt)); // it always gets on a little
+    this.pipeV = clamp((FEEL.pipeUp + up * FEEL.pipeLift) * this.n.loft, 8, 24); const way = vt || this.along.dot(T) || 1; this.pipeVt = Math.sign(way) * Math.max(4, Math.abs(vt)); // it always gets on a little
     this.body.grounded = false; this.tricked = false; this.trickT = this.flipVis = 0; this.fly = this.pipeFly; this.launchSpeed = this.pipeFly;
     if (this.t - this.trickPress < 0.35 && this.trickPress > 0) this._pipeTrick(this.st); // pressed just before the lip
     this.ctx?.audio?.play?.('whoosh', { pos: this.pos, pitch: 1.1, volume: 0.6 }); this.onPipe?.(true); return true;

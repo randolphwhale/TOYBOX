@@ -11,6 +11,7 @@ import { SURFACES, SURF, FLAG } from '../../../parts/kit_kart_track.js';
 import { FEEL, MIN_DRIFT, BRAKE, COAST, BACK } from '../../../play/kartFeel.js';
 import { flow } from './flow.js';
 import { pipe, isLip } from './pipe.js';
+import { sevenOf, driveNumbers } from './stats.js';
 
 const Y = new THREE.Vector3(0, 1, 0), WALLS = new Set(['wall', 'rail', 'bumper', 'ghost']), G = 34;
 const _r = new THREE.Vector3(), _e = new THREE.Vector3(), _t = new THREE.Vector3(), _n = new THREE.Vector3(), _w = new THREE.Vector3(), _v = new THREE.Vector3(), _p0 = new THREE.Vector3(), _u0 = new THREE.Vector3(), _m = new THREE.Matrix4();
@@ -19,13 +20,15 @@ const FOLD = 0.3; // how far down the wheels reach for ground beside a road's ed
 
 // how far off a slope, wall or ceiling (n: which way it faces) an upright body of this size is clear of it
 export const clearOf = (n, radius, height) => radius * Math.sqrt(Math.max(0, 1 - n.y * n.y)) + height * Math.max(0, -n.y) + 0.1;
-export const driveBody = (Base) => class DriveBody extends pipe(flow(Base)) {
+export const driveBody = (Base, baseTop) => class DriveBody extends pipe(flow(Base)) {
   constructor(owner, ctx, o) {
     super(owner, ctx, o);
     this.drive = true; this.upV = this.up.clone(); this.lift = 0; this.off = 0; this.st = 0; this.slip = 0; this.pend = 0; this.wasDrift = false; this.turned = 0; this.fly = this.flyH = 0;
     this.soft = false; this.stillT = 0; this.looseT = 0; this.roll = 0; this.wheelY = 0; this.wasTrick = this.trickNow = false; this.wallTurn = 1; this.trickAir = 0; this.recorder = null;
   }
   // ---------------------------------------------------------------- what others ask of it
+  setStats(st) { super.setStats(st); this.setSeven(sevenOf(st)); }
+  setSeven(seven) { this.seven = { ...seven }; this.n = { ...this.n, ...driveNumbers(this.seven, baseTop) }; }
   boost(k, t, src = '') {
     const was = this.boostT > 0 && !this.soft, ok = super.boost(k, t, src);
     if (ok) this.soft = !was && (src === 'mt' || src === 'trick'); // a drift's own boost only softens rough ground
@@ -56,7 +59,7 @@ export const driveBody = (Base) => class DriveBody extends pipe(flow(Base)) {
     if (this.frozen) { this.speed = this.lat = 0; this._dropDrift(); }
     { const t = !!(ctl.trick ?? ctl.drift); this.trickNow = t && !this.wasTrick; this.wasTrick = t; } // shaking the mouse; elsewhere the drift button does both
     if (this._flow(dt, ctl, steer, out)) { // on a rail or a wall, or over a half-pipe's lip
-      this._spinning(dt, hk); if (this.trickT > 0) { this.trickT -= dt; this.flipVis = 1 - Math.max(0, this.trickT) / this.trickDur; }
+      this._turnVis(dt); if (this.trickT > 0) { this.trickT -= dt; this.flipVis = 1 - Math.max(0, this.trickT) / this.trickDur; }
       this._hazardStep(dt); this._pose(dt, true); this._orient(); return;
     }
     // Nobody aboard: where it is too steep to stand, a kart rolls down, and falls off once the road no longer carries it
@@ -64,7 +67,7 @@ export const driveBody = (Base) => class DriveBody extends pipe(flow(Base)) {
     this._drift(dt, steer, !!ctl.drift, out);
     this._go(dt, out ? 0 : clamp(ctl.throttle || 0, 0, 1), out ? 0 : clamp(ctl.brake || 0, 0, 1), !!ctl.park && !loose, env);
     const yaw = this._turn(dt); this.turned += yaw * (this.speed < 0 ? -1 : 1) * dt; // the mouse steers by it (play/kartInput.js)
-    this._spinning(dt, hk);
+    this._turnVis(dt);
     if (this.trickT > 0) { this.trickT -= dt; this.flipVis = 1 - Math.max(0, this.trickT) / this.trickDur; }
     if (this._panels(dt)) { /* thrown into the air */ }
     else if (this.gliding) this._glide(dt, ctl);
@@ -75,9 +78,7 @@ export const driveBody = (Base) => class DriveBody extends pipe(flow(Base)) {
     if (this.mode !== 'crane') this._pose(dt, flew);
     this._orient();
   }
-  _spinning(dt, hk) {
-    if (hk === 'spin') this.spinVis += dt * 14; else if (hk === 'tumble' || hk === 'launch') this.tumble += dt * 9;
-    else { this.spinVis = damp(this.spinVis % (Math.PI * 2), 0, 0.08, dt); this.tumble = damp(this.tumble % (Math.PI * 2), 0, 0.08, dt); }
+  _turnVis(dt) {
     this.steerVis = this.st; this.slipVis = damp(this.slipVis, this.driftDir * 0.12, 0.1, dt);
   }
   // ---------------------------------------------------------------- the rules: drift, speed, turning
@@ -93,11 +94,11 @@ export const driveBody = (Base) => class DriveBody extends pipe(flow(Base)) {
     const slow = this.speed < MIN_DRIFT - 2;
     if (!held || slow || out) {
       const n = this.tier; this._dropDrift();
-      if (n && !out && !slow) { this.boost(FEEL['boost' + n], FEEL['time' + n] * this.n.turbo, 'mt'); this.onMiniTurbo?.(n); }
+      if (n && !out && !slow) { this.boost(FEEL['boost' + n] * this.n.kick, FEEL['time' + n] * this.n.turbo, 'mt'); this.onMiniTurbo?.(n); }
       return;
     }
     if (this.hopT > 0) return;
-    this.charge += dt * FEEL.charge * (this.traits.charge || 1) * (this.surface.iceCharge || 1) * (0.5 + 0.5 * clamp((this.st * this.driftDir) / 0.5, 0, 1));
+    this.charge += dt * FEEL.charge * this.n.charge * (this.surface.iceCharge || 1) * (0.5 + 0.5 * clamp((this.st * this.driftDir) / 0.5, 0, 1));
     const n = this.charge >= FEEL.tier3 ? 3 : this.charge >= FEEL.tier2 ? 2 : this.charge >= FEEL.tier1 ? 1 : 0;
     if (n > this.tier) { this.tier = n; this.onTier?.(n); }
   }
@@ -105,7 +106,7 @@ export const driveBody = (Base) => class DriveBody extends pipe(flow(Base)) {
     if (this.airborne || this.frozen) return;
     const top0 = this.topBase(env), S = this.surface, boosting = this.boostT > 0;
     if (S.cancelBoost && boosting) { this.boostT = this.boostK = 0; this.soft = false; }
-    const rough = S.top < 1 ? clamp(1 - (1 - S.top) * FEEL.offroad * (this.traits.offroad ?? 1), 0.2, 1) : 1;
+    const rough = S.top < 1 ? clamp(1 - (1 - S.top) * FEEL.offroad * this.n.rough, 0.2, 1) : 1;
     let top = top0 * (this.boostT > 0 ? (1 + this.boostK) * (this.soft ? (1 + rough) / 2 : 1) : rough) * this.hitCap;
     if (this.underwater && this.traits.water !== 0) top *= 0.85 + (this.traits.waterSpeed || 0);
     if (!this.driftDir) top *= 1 - FEEL.turnCost * Math.abs(this.st); if (this.jumpT > 0) top *= 1 - FEEL.jumpSlow * clamp((this.jumpT - 0.15) / 0.3, 0, 1); // charging a jump
@@ -113,7 +114,7 @@ export const driveBody = (Base) => class DriveBody extends pipe(flow(Base)) {
     if (this.boostT > 0 && v >= 0 && v < top) v = Math.min(top, v + FEEL.boostPush * dt);
     else if (thr > 0.05) {
       if (v < 0) v += BRAKE * dt; // (and on through nought: a hill may push it back again and again)
-      else if (v < top * thr) v = Math.min(top * thr, v + top0 * FEEL.accel * (3.2 / this.n.accelTime) * (this.traits.push || 1) * (S.sticky ? 0.6 : 1) * (1.15 - Math.min(1, v / top0)) * dt);
+      else if (v < top * thr) v = Math.min(top * thr, v + top0 * FEEL.accel * this.n.pull * (S.sticky ? 0.6 : 1) * (1.15 - Math.min(1, v / top0)) * dt);
       else if (thr < 0.97 && v < top) v = Math.max(top * thr, v - COAST * 2.4 * dt); // eased back a little: it settles at that speed
     } else if (brk > 0.05) {
       this.stillT = Math.abs(v) < 0.3 ? this.stillT + dt : v < 0 ? 1 : 0;
@@ -131,7 +132,7 @@ export const driveBody = (Base) => class DriveBody extends pipe(flow(Base)) {
     if (this.gliding) { const y = this.st * FEEL.glideTurn * (this.kite?.turn || 1) * (this.traits.kiteTurn || 1); this.fwd.applyAxisAngle(Y, -y * dt).normalize(); return y; }
     if (this.airborne) return yaw;
     this.fwd.applyAxisAngle(this.up, -yaw * dt).normalize();
-    const back = this.speed < 0 ? -1 : 1, g = (this.driftDir ? FEEL.driftGrip : FEEL.grip) * (this.surface.id === 'ice' && this.traits.iceGrip ? 1 : this.surface.grip ** 1.5) * this.n.grip;
+    const back = this.speed < 0 ? -1 : 1, g = (this.driftDir ? FEEL.driftGrip : FEEL.grip) * (this.surface.id === 'ice' && this.traits.iceGrip ? 1 : (this.surface.grip < 1 ? 1 - (1 - this.surface.grip) * this.n.rough : this.surface.grip) ** 1.5) * this.n.grip;
     let s = Math.atan2(this.lat * back, this.speed * back) - yaw * dt; s = Math.atan2(Math.sin(s), Math.cos(s));
     s *= Math.exp(-g * dt); this.slip = s; this.speed = v * Math.cos(s) * back; this.lat = v * Math.sin(s) * back;
     return yaw;
@@ -160,7 +161,8 @@ export const driveBody = (Base) => class DriveBody extends pipe(flow(Base)) {
     this._land(n); this.looseT = 0; if (this.wasDrift && !this.driftDir) this.pend = 0.15; // drift still held: slide on from the landing
   }
   _leftGround() { this.fly = Math.hypot(this.speed, this.lat); this.flyH = Math.hypot(this.v3.x, this.v3.z); }
-  _takeoff(up) { super._takeoff(up); this._leftGround(); }
+  _takeoff(up) { super._takeoff(up); this._leftGround(); if (!up) this._loft(); }
+  _loft() { if (this.v3.y > 1) { this.v3.y *= this.n.loft; this.vy = this.v3.y; } } // a ramp throws a heavy kart less high
   // on wings: only at the panel, and it pays at once (flow.js)
   // a trick fits the flight that is left, and always pays when he lands: it never costs speed
   _startTrick(steer) {
@@ -248,7 +250,7 @@ export const driveBody = (Base) => class DriveBody extends pipe(flow(Base)) {
   _ground(dt, yaw) {
     const b = this.body, w = this.ctx.world, air = this.airborne;
     if (air) {
-      this.v3.applyAxisAngle(Y, -yaw * 0.3 * dt); this.fwd.applyAxisAngle(Y, -yaw * 0.6 * dt); this.v3.y -= G * dt * (this.underwater ? 0.45 : 1);
+      this.v3.applyAxisAngle(Y, -yaw * 0.3 * dt); this.fwd.applyAxisAngle(Y, -yaw * 0.6 * dt); this.v3.y -= G * dt * (this.underwater ? 0.45 : this.n.fall);
       this.up.lerp(Y, 1 - Math.exp(-dt * 3)).normalize(); this._projFwd(this.up); b.vel.copy(this.v3); this._take(this.v3);
     } else {
       this._terrainHeading(); const r = this._right(_r); if (!this.frozen && !this.looseT) this._hill(dt, r);
@@ -280,7 +282,7 @@ export const driveBody = (Base) => class DriveBody extends pipe(flow(Base)) {
       // (where the pull itself turns with the land, over a lip, the way "up" was a moment ago is no launch: with land close below it holds on)
       const round = this._rider()?.gravityFrame && w?.groundAt?.(this.pos.x, this.pos.z, this.pos.y + 0.3, 1.8);
       if (round) this.vy = Math.min(this.vy, 0); else if (!this.looseT) this.vy = Math.max(this._climb, -12);
-      this.looseT += dt; if (this.looseT > (round ? 0.15 : 0.05)) { this.airborne = true; this.v3.set(vel.x, this.vy, vel.z); this.airT = 0; this.groundT = 0; this._leftGround(); }
+      this.looseT += dt; if (this.looseT > (round ? 0.15 : 0.05)) { this.airborne = true; this.v3.set(vel.x, this.vy, vel.z); this.airT = 0; this.groundT = 0; this._leftGround(); this._loft(); }
     } else if (air) { this.v3.copy(b.vel); if (b.wallNormal) this.v3.set(b.vel.x, b.vel.y, b.vel.z); }
     if (b.wallNormal && !b.wallCollider?.owner?.isKart) { const wn = new THREE.Vector3(b.wallNormal.x, 0, b.wallNormal.z); if (wn.lengthSq() > 0.01) { wn.normalize(); if (!this.airborne) { wn.addScaledVector(this.up, -wn.dot(this.up)).normalize(); this._wallHit(wn, !!b.wallCollider?.flags?.bouncy); } } }
     this._water(dt); this.onMag = false;
