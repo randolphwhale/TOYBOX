@@ -1,0 +1,64 @@
+name: Verify water-views-adb2d08
+on:
+  push:
+    branches: ['checks/water-views-adb2d08']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - name: Regenerate and compare the manifests
+        run: |
+          node dev/build/manifest.mjs
+          git diff --stat -- src/franchises
+          git diff --exit-code --quiet -- src/franchises
+      - name: Build and prepare the browser on GitHub
+        run: |
+          PUPPETEER_SKIP_DOWNLOAD=1 npm i --no-save puppeteer@24.43.1 playwright@1.63.0
+          npx playwright install --with-deps chromium
+          echo "PUPPETEER_EXECUTABLE_PATH=$(node -p "require('playwright').chromium.executablePath()")" >> "$GITHUB_ENV"
+          npx vite build --outDir /tmp/qa/dist
+      - name: Check the pieces
+        env: { QA_DIST: /tmp/qa/dist }
+        run: |
+          export NODE_PATH="$PWD/node_modules"
+          mkdir -p /tmp/views
+          node --input-type=module <<'JS'
+          import {openApp} from './dev/qa/lib.mjs';
+          const {pg,errors,close}=await openApp(process.env.QA_DIST,{width:960,height:540});
+          const P=(id,type,pos,scale=[1,1,1],props={})=>({id,type,pos,rot:0,yaw:0,scale,props});
+          async function scene(name,parts,first=false){
+            const l={name,version:1,settings:{sky:'day',killY:-100},parts,ext:first?{view:{preset:'first'}}:{}};
+            await pg.evaluate(l=>app.enterPlay({level:l}),l);
+            await pg.waitForFunction(()=>app.mode==='play' && app.world?.ctx.time>0.55 && !app._travelling,{timeout:90000});
+            const state=await pg.evaluate(()=>{const w=app.world,p=w.player; return {mode:app.mode,state:p.state,first:!!w.ctx.firstPerson?.active,gravity:!!p.gravityFrame,eye:app.camera.position.toArray().map(x=>+x.toFixed(1)),pos:p.pos.toArray().map(x=>+x.toFixed(1))}});
+            console.log("VIEW",name,JSON.stringify(state));
+            await pg.screenshot({path:'/tmp/views/'+name+'.png'});
+            if(first && (!state.first||state.state!=='swim'||(name==='sideways'&&!state.gravity)))process.exitCode=1;
+            await pg.evaluate(()=>app.exitPlay());await pg.waitForFunction(()=>app.mode==='edit',{timeout:40000});
+          }
+          try{
+            await pg.evaluate(()=>document.querySelectorAll('button').forEach(x=>{if(/Got it/.test(x.textContent))x.click()}));
+            await scene('pond',[P('s','start',[0,0.15,-5]),P('g','terrain_block',[0,-1,-9],[12,1,6]),P('pool','water_pond',[0,-3,4],[3,3,3]),P('land','terrain_block',[0,-4,4],[14,1,14]),P('b','water_ball',[5,1,6]),P('t','land_tree',[-3,0,-4])]);
+            for(const d of ['down','left']){
+              await scene(d==='down'?'first':'sideways',[P('s','start',[0,1,0]),P('water','water_block',[0,-5,0],[10,16,10]),P('ground','terrain_block',[0,-6,0],[12,1,12]),P('rock','rock',[0,1,5],[2,2,2]),P('coin','coin',[1.5,2.5,4]),P('field','gravity_field',[0,-30,0],[6,8,6],{direction:d})],true);
+            }
+            console.log('Game errors',JSON.stringify(errors).slice(0,450)); if(errors.length)process.exitCode=1;
+          } finally { await close(); }
+          JS
+      - name: Save play views
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: toybox-views
+          path: /tmp/views/*.png
+          retention-days: 1
