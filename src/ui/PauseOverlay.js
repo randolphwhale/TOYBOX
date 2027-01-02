@@ -157,7 +157,7 @@ export class PauseOverlay {
       case 'muts': return [0, 2, 4, 6].map((i) => this.mutChips.slice(i, i + 2)).concat([[this.goBtn], back]);
       case 'moves': case 'attacks': return [back];
       default: {
-        const own = [this.quest() && this.mapBtn, (this.rpg() || this.app()?.world?.ctx?.journal?.any) && this.journalBtn, this.app()?.world?.ctx?.equipment?.hasMenu && this.armsBtn, this.mayChange() && this.wearBtn, storyFor(this.app()) && this.storyBtn, this.app()?.world?.ctx?.achievements?.list.length && this.achBtn].filter(Boolean);
+        const own = [this.mapHere() && this.mapBtn, (this.rpg() || this.app()?.world?.ctx?.journal?.any) && this.journalBtn, this.app()?.world?.ctx?.equipment?.hasMenu && this.armsBtn, this.mayChange() && this.wearBtn, storyFor(this.app()) && this.storyBtn, this.app()?.world?.ctx?.achievements?.list.length && this.achBtn].filter(Boolean);
         return [this.resumeBtn, this.assist().skip && this.skipBtn, this.restartBtn, this.movesBtn, this.setBtn, this.extraBtn, this.exitBtn].filter(Boolean).map((b, i) => (own[i] ? [b, own[i]] : [b]));
       }
     }
@@ -185,7 +185,8 @@ export class PauseOverlay {
   editLevel() { const a = this.app(); if (!a?.editCurrentLevel) return; this.hide(); try { a.editCurrentLevel(); } catch (e) { console.error('[pause edit]', e); } }
   quest() { try { return this.app()?.world?.ctx?.kits?.quest || null; } catch (e) { return null; } }
   mayChange() { return !!this.app()?.world?.ctx?.wardrobe?.mayChange(); }
-  openMap() { const q = this.quest(); if (!q?.openMap) return; this.resume(); try { q.openMap(); } catch (e) { console.error('[pause map]', e); } }
+  mapHere() { return !!this.app()?.world?.ctx?.journal?.has?.('map'); }
+  openMap() { const J = this.app()?.world?.ctx?.journal; if (!J?.has('map')) return; this.resume(); J.open('map'); }
   rpg() { try { return this.app()?.world?.ctx?.kits?.rpg || null; } catch (e) { return null; } }
   openJournal() { const r = this.rpg(); if (!r?.openBook) { const J = this.app()?.world?.ctx?.journal; if (J?.any) { this.resume(); J.open(); } return; } this.resume(); try { r.openBook(); } catch (e) { console.error('[pause journal]', e); } }
   // restart the level being played with these mutators, in place: an Attic trip, a game level or a Level Link keeps going

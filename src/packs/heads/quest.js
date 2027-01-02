@@ -17,7 +17,6 @@ const norm = (s) => String(s ?? '').trim().toLowerCase().replace(/\s+/g, '_');
     const Q = (X) => X?.ctx?.kits?.quest || null;
     registerAction('giveAbility', (X, a) => { Q(X)?.grant?.(norm(a.value ?? a.ability ?? ''), { from: 'rule' }); });
     registerAction('takeAbility', (X, a) => { Q(X)?.revoke?.(norm(a.value ?? a.ability ?? '')); });
-    registerAction('revealMap', (X, a) => { Q(X)?.revealArea?.(String(a.value ?? a.area ?? 'all')); });
   } catch (e) { /* vocab unavailable */ }
 })();
 // ================================================================================================================ editor (lazy: loads the kit)

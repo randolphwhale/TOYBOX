@@ -57,6 +57,8 @@ import { asksForLevels } from '../core/levels.js';
 import { asksForSkills, asksForStats } from '../core/stats.js';
 import { skillsControls, statsControls } from './statsControls.js';
 import { gameSettings } from '../game/forPlay.js';
+import { asksForMap } from '../core/map.js';
+import { mapControls } from './mapControls.js';
 import { goalFields, kindOptions, madeOf, questControls, rewardRows, sharedGoals } from './goalsControls.js';
 import { healthControls } from './healthControls.js';
 import { runs } from '../game/systems.js';
@@ -190,6 +192,7 @@ export function levelSettingsSections(ui, ed, startPowerupPicker, powerupList) {
   // ---- Goals (objectives)
   out.push(objectivesSection(ui, ed, st));
   out.push(own('coinBonus', coinSection(set, st, powerupList?.() || [])));
+  out.push(own('map', sec('Map', ...mapControls(st, asksForMap({ ...lvl, settings: st }), (map, label) => set({ map }, label), { level: lvl, row, note: (t) => h('p', { class: 'tb-row-note' }, t) }))));
   out.push(sec('Achievements', h('button', { class: 'tb-act', style: { width: '100%' }, 'data-open': 'achievements', 'data-tip': 'Achievements', 'data-sub': 'Stickers the player can earn. Rules give them', html: icon('trophy', 15) + ' Achievements\u2026', onclick: () => openAchievementsMenu(ed) }), h('p', { class: 'tb-row-note', style: { marginTop: '7px' } }, achievementsSummary(ed))));
   // ---- the one list of game systems and on-screen displays (SystemsDisplays.js)
   out.push(own('systems', sec('Systems & displays', levelList(ui, ed))));

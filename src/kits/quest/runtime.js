@@ -8,7 +8,8 @@ import * as THREE from 'three';
 import { ABILITIES, KEY_ITEMS, GATED_MOVES, parseNeed, termLabel, needLabel, norm, ROOM_SIZE, areaColor, getAbility } from '../../parts/kit_quest.js';
 import { createPart } from './parts.js';
 import { createQuestHud } from '../../ui/quest/hud.js';
-import { openQuestMap, openWarpMenu } from '../../ui/quest/map.js';
+import { openWarpMenu } from '../../ui/quest/map.js';
+import { drawQuestMap, knownBounds } from '../../ui/quest/draw.js';
 
 const MEM = new WeakMap(); // World -> state (outside a game)
 const _v = new THREE.Vector3(), _w = new THREE.Vector3();
@@ -155,10 +156,17 @@ export function createQuest(ctx, world) {
       const rs = rooms.filter((r) => r.area === area); const it = markers.filter((m) => COLLECT.has(m.kind) && m.area === area);
       return { rooms: rs.length, seen: rs.filter((r) => visited.includes(r.id)).length, items: it.length, got: it.filter((m) => Q.isGot(m.id)).length, shards: markers.filter((m) => m.kind === 'shard' && m.area === area).length, shardsGot: Q.shardCount(area) };
     },
+    // what the map says beside the drawing
+    tally() {
+      const count = (k, of) => { const l = markers.filter((m) => m.kind === k); return l.length ? `${of} ${l.filter((m) => (k === 'boss' ? Q.isBossDown(m.name) : Q.isGot(m.id))).length} of ${l.length}` : null; }, placed = [...new Set([...markers.filter((m) => m.kind === 'ability').map((m) => m.ability), ...Q.owned()])].filter((id) => ABILITIES[id]), own = placed.filter((id) => Q.has(id));
+      return { areas: Q.areas().map((id) => { const s = Q.areaStats(id), known = rooms.some((r) => r.area === id && Q.isMapped(r.id)); return { id, known, name: known ? Q.areaName(id) : null, text: `${s.seen} of ${s.rooms} rooms, ${s.got} of ${s.items} things` }; }),
+        abilities: [...own.map((id) => ABILITIES[id].label), ...(placed.length > own.length ? [`${placed.length - own.length} more to find`] : [])], items: [...Q.items().filter((k) => KEY_ITEMS[k]).map((k) => KEY_ITEMS[k].label), count('heart', 'hearts'), count('energy', 'energy cells'), count('shard', 'shards'), count('boss', 'bosses')].filter(Boolean) };
+    },
     areas() { return [...new Set(rooms.map((r) => r.area))]; },
     areaName(area) { const n = cfg.areaNames && typeof cfg.areaNames === 'object' ? cfg.areaNames[area] : null; return n ? String(n) : String(area || ''); },
-    openMap(o = {}) { if (Q._map || typeof document === 'undefined' || document.__qaStub) return null; Q._map = openQuestMap(ctx, Q, { ...o, onClose: () => { Q._map = null; } }); return Q._map; },
-    closeMap() { try { Q._map?.close(); } catch (e) {} Q._map = null; },
+    // the map itself is a page of the journal (ui/hud/mapPage.js); what is drawn there for Map Rooms is drawn here
+    openMap(o = {}) { ctx.journal?.open?.('map', o); return null; }, closeMap() { if (ctx.journal?.at === 'map') ctx.journal.close(); }, drawMap: drawQuestMap, mapBounds: (area) => knownBounds(Q, area),
+    knows: (p) => { const r = roomAt(p, 0.5); return !!r && Q.isMapped(r.id); },
     warpList() {
       const list = [...Q.entities].filter((e) => e.isWarp && (S.warps[levelKey] || []).includes(e.qid));
       const runner = ctx.gameInfo?.runner;

@@ -217,6 +217,8 @@ export const ACTIONS = {
     if (secs > 0) E.set('rule:' + id + ':timed', [{ id, value: v }], { secs }); else E.add('rule:' + id, id, v);
   },
   giveXp(X, a) { (X.ctx.kits?.rpg || X.ctx.growth)?.giveXp(Math.max(0, Math.round(num(a.n ?? a.value, 0))), 'rule'); },
+  // 'all', 'chests', a number of metres around him, or the name of an area of Map Rooms
+  revealMap(X, a) { const v = String(a.value ?? a.area ?? 'all'), Q = X.ctx.kits?.quest; if (Q && !/^(all|chests|\d+)$/.test(v)) Q.revealArea?.(v); else if (X.ctx.map) X.ctx.map.reveal(v); else Q?.revealArea?.(v); },
   startQuest(X, a) { X.ctx.quests?.start(String(a.value ?? a.quest ?? '')); },
   givePoints(X, a) { X.ctx.growth?.givePoints?.(num(a.value, 1), a.of === 'points:skill' ? 'skill' : 'stat'); },
   raiseStat(X, a) { X.ctx.growth?.raise?.(String(a.stat ?? '').replace('stat:', ''), num(a.value, 1)); },
