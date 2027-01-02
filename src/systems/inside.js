@@ -74,7 +74,7 @@ export function createInside(ctx) {
 
   // ---- giving
   function start(q) {
-    if (q.loot) { const out = new V(), p = ctx.player, leafy = p?.pos && q.e.def?.foliage && rimAt(q.e, q.at, p.pos.clone().sub(q.e.pos), out); ctx.kits?.rpg?.spawnDrops(leafy ? out : q.at, q.loot); return true; }
+    if (q.loot) { const out = new V(), p = ctx.player, leafy = p?.pos && q.e.def?.foliage && rimAt(q.e, q.at, p.pos.clone().sub(q.e.pos), out); const at = leafy ? out : q.at; if (ctx.kits?.rpg) ctx.kits.rpg.spawnDrops(at, q.loot); else ctx.loot?.drop(at, q.loot); return true; }
     const def = ctx.registry?.getDef?.(q.item.piece); if (!def) { console.warn('[inside] unknown piece', q.item.piece); return true; }
     const p = ctx.player, alive = p?.pos && !p.dead, coin = q.pocket && alive;
     let part = partOf(q.item, [0, 0, 0], 0); const [sx, sy, sz] = sizeOf(def, part), r = Math.min(2, Math.max(0.3, Math.max(sx, sz) / 2)), h = Math.min(4, Math.max(0.6, sy));
@@ -170,8 +170,8 @@ export function createInside(ctx) {
   // what a loot table gives this time: [its pieces, its RPG things]
   function rolled(e, table) {
     const rpg = ctx.kits?.rpg, t = typeof table === 'string' ? sharedTable(ctx.level, table) : table;
-    if (!rpg?.rollInside) return [t ? rollPieces(t, ctx.level, ctx.rng, ctx.effects?.total('rareDrops') ?? 1).map((x) => ({ item: x.item, from: x.entry })) : [], []];
-    const got = rpg.rollInside(e, table); return [got.filter((d) => d.kind === 'piece').map((d) => ({ item: d.item, from: d.entry })), got.filter((d) => d.kind !== 'piece')];
+    if (!rpg?.rollInside && !ctx.loot) return [t ? rollPieces(t, ctx.level, ctx.rng, ctx.effects?.total('rareDrops') ?? 1).map((x) => ({ item: x.item, from: x.entry })) : [], []];
+    const got = rpg?.rollInside ? rpg.rollInside(e, table) : ctx.loot.roll(typeof table === 'string' ? table : t); return [got.filter((d) => d.kind === 'piece').map((d) => ({ item: d.item, from: d.entry })), got.filter((d) => d.kind !== 'piece')];
   }
   Object.assign(S, {
     toss(item, at = null) {

@@ -6,9 +6,10 @@
 //   keeper (townsfolk part id spawned behind the counter, '' = none). Up to 4 slots show on the buy card.
 // Action near the stall (or "Show me!" with its keeper) opens the buy card (hub.shop, ui/hud/shop.js):
 //   A/D or W/S choose, 1-4 pick, E / LMB buy, Space / Shift close. Per-level economy: nothing persists.
-// W3-08 RPG: give 'rpg:<item id>' sells an RPG consumable (one of the 60; price defaults to its value) into the RPG bag
-//   (ctx.kits.rpg.addItem); 'auto' slots pick consumables when the RPG kit is on; every price is multiplied by
+// give 'rpg:<item id>' sells an item for the bag (systems/items/items.js; price defaults to its value) in any level, into ctx.bag or the RPG
+//   kit's bag (ctx.kits.rpg.addItem); 'auto' slots pick consumables when the RPG kit is on; every price is multiplied by
 //   ctx.kits.rpg.priceMul() (Haggler skills). Without the RPG kit an rpg: entry is skipped.
+import { itemInfo } from './items/items.js';
 import { matchesSchedule } from './calendar.js';
 import * as THREE from 'three';
 import { step as navStep } from '../ui/hud/menunav.js';
@@ -64,8 +65,8 @@ export function describeGive(ctx, give) {
   if (give === 'key') return { kind: 'key', label: 'Key', blurb: 'Opens a locked door', color: 0xffc61a, glyph: '⚿', price: PRICES.key };
   if (give === 'mana') return { kind: 'mana', label: 'Mana Tonic', blurb: 'Refills your mana', color: 0x4d8dff, glyph: '✦', price: PRICES.mana };
   if (/^rpg:/.test(give)) {
-    const info = ctx.kits?.rpg?.itemInfo?.(give.slice(4)); if (!info) return null;
-    return { kind: 'rpg', label: info.label, blurb: info.desc || 'Goes in your bag', color: info.color ?? 0xffb84d, glyph: info.glyph || '✚', price: Math.max(1, Math.round(info.value || 8)) };
+    const id = give.slice(4), info = ctx.kits?.rpg ? ctx.kits.rpg.itemInfo?.(id) : itemInfo(id); if (!info) return null;
+    return { kind: 'rpg', label: info.label, blurb: (ctx.bag ? ctx.bag.does(id).text : info.desc) || 'Goes in your bag', color: info.color ?? 0xffb84d, glyph: info.glyph || '✚', price: Math.max(1, Math.round(info.value || 8)) };
   }
   if (/^clothes:/.test(give)) {
     const W = ctx.wardrobe, [, slot, id] = give.split(':'), o = slot === 'outfit' ? W?.rec.outfits?.[id] : garmentOf(slot, id); if (!o) return null;
@@ -96,7 +97,7 @@ export function grant(ctx, stall, it) {
     case 'clothes': { const W = ctx.wardrobe, key = it.give.slice(8); if (!W) return 'Out of stock'; if (W.owns(key)) return 'You already have this!'; W.give(key, { wear: true }); return ''; }
     case 'gear': return ctx.equipment?.give?.(it.give.slice(5), null, { found: true }) ? '' : "Can't carry that right now";
     case 'spell': return ctx.spells?.add?.(it.give.replace(SPELL_PART, '')) ? '' : 'Your spell deck is full!';
-    case 'rpg': return ctx.kits?.rpg?.addItem?.(it.give.slice(4), 1) ? '' : 'Your bag is full of those!';
+    case 'rpg': return (ctx.kits?.rpg ? ctx.kits.rpg.addItem?.(it.give.slice(4), 1) : ctx.bag?.add(it.give.slice(4), 1, { quiet: true })) ? '' : 'Your bag is full of those!';
     default: {
       const p = stall.world(0, 0, 2.4);
       const e = ctx.spawn?.(it.give, { pos: [p.x, p.y + 0.2, p.z], yawRad: stall.yaw });

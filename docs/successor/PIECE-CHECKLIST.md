@@ -203,6 +203,7 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 
 ## 8. Systems it belongs to
 
+- [ ] Items a piece hands over use Inside and `ctx.bag`. Keep one shared inventory. [check: bag, insideLoot]
 - [ ] Apply the hero's stat and skill bonuses through `ctx.effects`. [check: stats]
 - [ ] A piece that gives XP calls `ctx.growth?.giveXp` and still works when growth is off. [check: levels]
 - [ ] Read an enemy's strength from `entity.strength`. Use Rank only when converting older data. [check: enemyStrength]

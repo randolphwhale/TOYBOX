@@ -9,6 +9,7 @@ import { propUnion, partTypeSelect, tipFor } from './PropsPanel.js';
 import { clothesSection } from './wardrobe/clothesPick.js';
 import { SIZES, hasFixedSizes, sizeOf, sizePatch, sizedName } from '../parts/sizes.js';
 import { effective, speciesMark } from './species.js';
+import { bonusRows, takesBonus } from './bonusRows.js';
 import { rpgTools } from '../packs/heads/rpg.js';
 import { lootTable, tablesHere, TABLE_CSS } from './insideTable.js';
 import { tableFrom, itemsFrom, isTable, addEntry } from '../parts/lootRules.js';
@@ -142,6 +143,7 @@ function itemCard(c, it, { name, id, on, live: slide, out, again, nested, rows: 
   if (hasFixedSizes(def)) R('Size', c.control({ type: 'select', options: SIZES.map((z) => ({ value: z.id, label: z.label })) }, [sizeOf(def, part) || 'm'], { commit: (v) => on((o) => { const z = sizePatch(def, v); if (v === 'm') delete o.scale; else o.scale = z.scale; setProp(o, '$size', v === 'm' ? undefined : z.props?.$size); }, 'Size') }), 'Creatures come in four fixed sizes.');
   else if (def.scaleMode && def.scaleMode !== 'none') R('Size', c.control({ type: 'number', min: 0.25, max: 3, soft: [0.25, 3], hard: [0.25, 4], step: 0.05, unit: 'x' }, [part.scale[0]], { live: (v) => slide((o) => { o.scale = [v, v, v]; }), commit: (v) => on((o) => { if (v === 1) delete o.scale; else o.scale = [v, v, v]; }, 'Size') }, { key: 'inside_s' + id, label: 'Size' }), '1 is its normal size.');
   if (nested && whenFor(def)) { card.append(h('h5', { class: 'tb-in-sub' }, `Inside the ${def.label}`)); nested(card, def); }
+  if (takesBonus(it)) card.append(...bonusRows(c, it, on));
   if (it.piece === 'clothes_item') { const box = h('div'); clothesSection(box, { ...c, parts: [part], put: (next, label) => on((o) => { for (const k in next) setProp(o, k, next[k]); }, label) }); card.append(box); }
   for (const { key: k, spec } of propUnion([def], [part]).shared) {
     const io = { live: (v) => slide((o) => setProp(o, k, v)), commit: (v) => on((o) => { for (const [a, b] of Object.entries(spec.presets?.[v] || {})) setProp(o, a, b); setProp(o, k, v); }, spec.label || k) }, vals = [part.props[k] ?? spec.default];

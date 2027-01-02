@@ -13,7 +13,7 @@ const norm = (s) => String(s || '').trim().toLowerCase().replace(/\s+/g, '_');
     chestOpened: { fam: 'RPG', label: 'a loot chest GROUP is opened', slots: ['group'] },
   }, ['questStep', 'chestOpened']);
   registerAction('startQuest', (X, a) => { const k = X.ctx.kits?.rpg; if (k) { const v = String(a.value ?? a.quest ?? ''); const w = norm(v); for (const [id, d] of k.quests) if (id === v || norm(d.name) === w) { k.startQuest(id); break; } } });
-  registerAction('giveRpgItem', (X, a) => { const k = X.ctx.kits?.rpg; if (k) k.addItem(String(a.value ?? a.item ?? ''), Math.max(1, Math.round(+a.n || 1))); });
+  registerAction('giveRpgItem', (X, a) => { const k = X.ctx.kits?.rpg || (X.ctx.bag && { addItem: X.ctx.bag.add }); if (k) k.addItem(String(a.value ?? a.item ?? ''), Math.max(1, Math.round(+a.n || 1))); });
 })();
 
 // ------------------------------------------------------------------ editor (lazy: the panel's body lives in the kit chunk). An enemy's level and rank: editor/species.js

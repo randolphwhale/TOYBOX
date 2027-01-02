@@ -1,0 +1,34 @@
+// The bag page of the journal, and bonuses in the "Inside" and "Bonuses" sections, in the real editor and game. The rules: bag.test.mjs.
+//   npx vite build --outDir /tmp/qa/dist && node dev/qa/successor/bagBrowser.test.mjs [--dist DIR] [--shots DIR]
+import assert from 'node:assert/strict';
+import { mkdirSync } from 'node:fs';
+import { openApp, DIST, opt, sleep, finish, log } from '../lib.mjs';
+
+const shots = opt('shots', null); if (shots) mkdirSync(shots, { recursive: true });
+const { pg, errors, close } = await openApp(opt('dist', DIST), { width: 1280, height: 900 });
+const offenders = []; let n = 0;
+const test = async (name, fn) => { n++; try { await fn(); log('  PASS', name); } catch (e) { offenders.push(`${name}: ${String(e.message).slice(0, 200)}`); log('  FAIL', name, e.message); } };
+const shot = (name) => shots && pg.screenshot({ path: `${shots}/${name}.png` }), ev = (f, a) => pg.evaluate(f, a);
+const until = async (f, a, ms = 30000) => { for (const t = Date.now(); Date.now() - t < ms; await sleep(150)) if (await ev(f, a)) return; throw new Error('waited for ' + f); };
+const level = (settings, parts = []) => ({ version: 1, name: 'Bag', settings: { sky: 'day', ...settings }, ext: {}, parts: [['start', [0, 0, 4]], ['block', [0, -1, 0], {}, [16, 1, 16]], ...parts].map(([type, pos, props = {}, scale = [1, 1, 1]], i) => ({ id: 'p' + i, type, pos, rot: 0, yaw: 0, scale, props })) });
+const load = async (...a) => { await ev((x) => { if (app.mode === 'play') app.exitPlay(); app.store.load(x); app.editor.clearSelection(); }, level(...a)); await sleep(500); };
+const key = async (k) => { await pg.keyboard.press(k); await sleep(350); }, play = async () => { await ev(() => app.enterPlay()); await until(() => app.mode === 'play' && !!app.world?.ctx.player); await sleep(1200); };
+const pick = async (id) => { await ev((i) => app.editor.setSelection([i]), id); await sleep(500); }, props = (id) => ev((i) => app.store.getLevel().parts.find((p) => p.id === i).props, id);
+
+try {
+  await test('in play: no journal for an empty bag, then the bag page', async () => {
+    await load({}, [['satchel_wood', [3, 0, 0]]]); await play(); assert.equal(await ev(() => app.world.ctx.journal.any), false);
+    await ev(() => { const C = app.world.ctx, B = C.bag; for (const [id, k] of [['heart_tonic', 3], ['fury_brew', 2], ['fish_pie', 1], ['fuse_bomb', 5], ['old_key', 1], ['wood', 12], ['stone', 4], ['homeward_bell', 1]]) B.add(id, k); C.rules.inventory.add('silver bell'); B.found('charm:charm_acorn', { name: 'Acorn Charm', gives: [{ id: 'harm', value: -10 }] }); C.wardrobe.give('hat:cap', { wear: true }); B.found('clothes:hat:cap', { name: 'Storm Cap', gives: [{ id: 'speed', value: 20 }, { id: 'jump', value: 10 }] }); app.world.game.hearts = 1; });
+    await sleep(1500); await shot('play'); await key('KeyG'); await until(() => !!document.querySelector('.jr-page .jr-bag button')); await sleep(1500); assert.deepEqual(await ev(() => [...document.querySelectorAll('.jr-bag button')].map((b) => b.getAttribute('aria-label'))), ['Fish Pie', 'Heart Tonic, 3', 'Fury Brew, 2', 'Fuse Bomb, 5', 'Homeward Bell', 'Old Key', 'Wood, 12', 'Stone, 4', 'silver bell']); assert.equal(await ev(() => document.querySelectorAll('.jr-gear').length), 2); await shot('bag1');
+    await ev(() => { const b = document.querySelector('.jr-bag [data-item=heart_tonic]'); b.focus(); b.click(); }); await sleep(500); assert.equal(await ev(() => app.world.game.hearts), 2); assert.equal(await ev(() => app.world.ctx.bag.count('heart_tonic')), 2); await ev(() => document.querySelector('.jr-bag [data-item=fury_brew]').click()); await sleep(500); await shot('bag2');
+    await ev(() => document.querySelectorAll('.jr-gear button')[1].click()); await sleep(400); assert.equal(await ev(() => app.world.ctx.effects.total('speed')), 1); await shot('bag3'); await key('Escape');
+  });
+  await test('beside stats and skills', async () => { await load({ stats: { on: true }, skills: { on: true }, levels: { on: true } }); await play(); await ev(() => { app.world.ctx.growth.giveXp(130); app.world.ctx.bag.add('chilli_bowl', 2); }); await sleep(600); await key('KeyG'); await until(() => !!document.querySelector('.jr-page .jr-st')); await sleep(1200); await shot('stats'); assert.deepEqual(await ev(() => [...document.querySelectorAll('.jr-tabs button')].map((b) => b.dataset.page)), ['stats', 'skills', 'bag']); await key('Escape'); });
+  await test('a weapon inside a crate and one on the ground can have bonuses', async () => {
+    await load({}, [['wooden_crate', [0, 0, 0], { $inside: { items: [{ piece: 'gear_base_steel_sword', n: 1 }] } }], ['gear_base_steel_sword', [3, 0, 0]]]); await pick('p2'); await ev(() => document.querySelector('.tb-in-slot:not(.empty)').click()); await sleep(400); assert(await ev(() => !!document.querySelector('[data-bonus]')), 'in the crate'); await ev(() => document.querySelector('[data-bonus]').scrollIntoView({ block: 'center' })); await shot('inside');
+    await pick('p3'); await ev(() => { if (!document.querySelector('[data-bonus]')) document.querySelector('[data-sec=bonus] .tb-xsec-h').click(); }); await sleep(400); assert(await ev(() => !!document.querySelector('[data-bonus]')), 'on the ground'); await ev(() => { const s = document.querySelector('[data-bonus] select, select[data-bonus]'); s.value = [...s.options].find((o) => o.value === 'melee')?.value ?? s.options[1].value; s.dispatchEvent(new Event('change', { bubbles: true })); }); await sleep(500); assert((await props('p3')).$bonus?.gives?.length === 1, JSON.stringify(await props('p3'))); await ev(() => document.querySelector('[data-bonus]').scrollIntoView({ block: 'center' })); await shot('placed');
+  });
+  await test('a loot table outside RPG offers every kind of reward', async () => { await load({}, [['rpg_loot_chest', [0, 0, 0], { $inside: { table: { rolls: 1, guaranteed: [], entries: [{ give: 'heart_tonic', w: 3 }, { give: 'gear:base_steel_sword', w: 1, bonus: { random: 2 } }] } } }]]); await pick('p2'); await ev(() => [...document.querySelectorAll('.tb-in-slot:not(.empty)')][1].click()); await sleep(400); await ev(() => document.querySelector('[data-bonus]')?.scrollIntoView({ block: 'center' })); await shot('table'); assert(await ev(() => !!document.querySelector('[data-bonus]'))); });
+  await test('stat pictures', async () => { await load({ stats: { on: true } }); await ev(() => { const d = document.querySelector('[data-one=might]'); d.open = true; d.scrollIntoView({ block: 'center' }); d.querySelector('.st-pics button[aria-label=fish]').click(); }); await sleep(500); assert.equal(await ev(() => app.store.getLevel().settings.stats.list[0].icon), 'fish'); await shot('pictures'); });
+} finally { await close(); }
+finish({ name: 'bagBrowser', status: offenders.length || errors.length ? 'FAIL' : 'PASS', summary: `${n} checks`, metrics: { checks: n }, offenders: [...offenders, ...errors.slice(0, 5)] });

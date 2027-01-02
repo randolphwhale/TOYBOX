@@ -15,6 +15,7 @@
 // Editor: the floating 'rpg' panel (Quests / Loot tables / Settings, lazy) and an "RPG" prop section for enemies ($lvl / $rank /
 // $loot) once the level uses the RPG kit. Export rpgShowcase: "Thistlewick", a village with quests, a shop, shrine and companions
 // and the Hollow Keep dungeon below it (levelled foes, an elite, a boss, chests and a level gate).
+import { itemInfo } from '../systems/items/items.js';
 import { fillFit } from '../gfx/signText.js';
 import * as THREE from 'three';
 import { clothesMesh } from '../gfx/remadeWardrobe.js';
@@ -320,7 +321,7 @@ function dropMesh(part, kit) {
   if (d.kind === 'sparks') { for (let i = 0; i < 3; i++) { const coin = kit.cyl(0.16, 0.16, 0.05, 0xffd23f, 14); coin.position.y = i * 0.06; spin.add(coin); } }
   else if (d.kind === 'xp') { spin.add(new THREE.Mesh(G('xporb', () => new THREE.IcosahedronGeometry(0.18, 1)), kit.glow ? kit.glow(0x7fd8ff) : kit.mat(0x7fd8ff))); }
   else if (d.kind === 'clothes') { const m = clothesMesh({ props: { gives: d.key, colours: d.colours, dress: d.dress } }); m.scale.setScalar(0.6); m.position.y = -0.25; spin.add(m); }
-  else if (d.kind === 'gear') {
+  else if (d.kind === 'gear' || d.kind === 'weapon') {
     const blade = kit.box(0.08, 0.5, 0.03, 0xe8ecf6); blade.position.y = 0.12; spin.add(blade);
     const guard = kit.box(0.26, 0.05, 0.06, c); guard.position.y = 0.1; spin.add(guard);
     const hilt = kit.cyl(0.03, 0.03, 0.14, 0x6a4a3a, 6); hilt.position.y = -0.04; spin.add(hilt);
@@ -345,11 +346,14 @@ class LootChest extends Mech {
     makeInteractable(this, 2.2, 1.5); this.prompt = 'Open';
   }
   get key() { return 'chest:' + (this.part.$pid || this.part.id || `${Math.round(this.pos.x)},${Math.round(this.pos.z)}`); }
-  canInteract() { return !this.opened && !!R(this.ctx) && !this.inactive; }
+  canInteract() { return !this.opened && !this.inactive; }
+  // once in this save
+  get spent() { const r = R(this.ctx); return r ? r.shrineUsed(this.key) : !!this.ctx.bag && !this.ctx.bag.once(this.key, true); }
+  spend() { const r = R(this.ctx); if (r) r.useShrine(this.key); else this.ctx.bag?.once(this.key); }
   step(dt, ctx) {
     this.hub.tick(dt); tickBubble(this, dt);
     const r = R(ctx);
-    if (!this._reg && r) { this._reg = true; this.off = r.registerChest(this); if (bool(this.part, 'once', true) && r.shrineUsed(this.key)) this.setOpened(); }
+    if (!this._reg) { this._reg = true; this.off = r?.registerChest(this); if (bool(this.part, 'once', true) && this.spent) this.setOpened(); }
     const lid = this.refs.lid;
     if (this.openT > 0 && lid) {
       this.openT += dt; const k = Math.min(1, this.openT / 0.45); const e = 1 - Math.pow(1 - k, 3);
@@ -361,13 +365,13 @@ class LootChest extends Mech {
   }
   setOpened() { this.opened = true; this.dropped = true; this.openT = 0; if (this.refs.lid) this.refs.lid.rotation.x = -1.95; if (this.refs.inner) this.refs.inner.visible = false; for (const k of ['pad', 'shackle']) if (this.refs[k]) this.refs[k].visible = false; }
   interact() {
-    const r = R(this.ctx); if (!r || this.opened) return;
+    if (this.opened) return;
     if (bool(this.part, 'locked', false)) {
       if (!this.ctx.game?.useKey?.()) { say(this, 'Locked. It needs a key.'); this.sfx('empty'); this.visScale.set(1.06, 0.94, 1.06); return; }
       for (const k of ['pad', 'shackle']) if (this.refs[k]) this.refs[k].visible = false; this.sfx('unlock');
     }
     this.opened = true; this.openT = 0.001; if (this.refs.inner) this.refs.inner.visible = true;
-    if (bool(this.part, 'once', true)) r.useShrine(this.key);
+    if (bool(this.part, 'once', true)) this.spend();
     this.sfx('chest', { pitch: 1 }); this.sfx('pop', { pitch: 0.8 });
     this.burst('sparkle', this.world(0, 0.8, 0), { count: 24, color: 0xfff2b0 });
     try { this.ctx.rules?.fire?.('chestOpened', { group: this.label, entity: this }); } catch (e) {}
@@ -375,7 +379,7 @@ class LootChest extends Mech {
   lootOpts() { const lvl = Math.round(num(this.part, 'level', 0)); return { level: lvl > 0 ? lvl : R(this.ctx)?.level, extraRoll: str(this.part, 'look', 'wooden') === 'royal' }; }
   spill() {
     if (this.part.props?.$inside) { this.ctx.inside?.fire(this, 'opened', this.world(0, 0.7, 0)); if (this.ctx.inside?.of(this)?.none) say(this, 'Empty... just dust.', 2); return; }
-    const r = R(this.ctx); if (!r) return;
+    const r = R(this.ctx) || { spawnDrops: (at, l) => this.ctx.loot?.drop(at, l), roll: (t) => this.ctx.loot?.roll(t) || [] };
     if (str(this.part, 'contents', 'table') === 'clothes_item') { const { gives = 'hat:cap', colours = null, dress = null } = this.part.props || {}; r.spawnDrops(this.world(0, 0.7, 0.3), [{ kind: 'clothes', key: gives, colours, dress }]); return; }
     const table = str(this.part, 'table', 'treasure_s') || 'treasure_s';
     const drops = r.roll(table, this.lootOpts());
@@ -428,7 +432,7 @@ class LevelGate extends Mech {
       case 'level': return ladLevel(this.ctx) >= this.value;
       case 'stat': { const g = this.ctx.growth, s = str(this.part, 'stat', 'might'); return (r ? r.stat(s) : g?.value?.(s) || 0) >= this.value; }
       case 'quest': { if (!r) return false; const q = str(this.part, 'quest', ''); const w = norm(q); for (const [id, d] of r.quests) if (id === q || norm(d.name) === w || norm(id) === w) return r.questState(id) === 'done'; return false; }
-      case 'item': return !!r && r.count(str(this.part, 'item', 'old_key')) > 0;
+      case 'item': return (r || this.ctx.bag)?.count(str(this.part, 'item', 'old_key')) > 0;
       default: return false;
     }
   }
@@ -436,10 +440,10 @@ class LevelGate extends Mech {
     if (this.need === 'level') return `Level ${this.value} needed (you are ${ladLevel(this.ctx)})`;
     if (this.need === 'stat') { const s = str(this.part, 'stat', 'might'), g = this.ctx.growth; if (!r) return `${g?.statOf?.(s)?.label || s} ${this.value} needed (you have ${g?.value?.(s) || 0})`; return `${r.statLabel(s)} ${this.value} needed (you have ${r.stat(s)})`; }
     if (this.need === 'quest') return `Finish "${str(this.part, 'quest', '')}" first`;
-    return `You need ${r.itemLabel?.(str(this.part, 'item', 'old_key')) || 'the right key'}`;
+    return `You need ${(r?.itemLabel ? r.itemLabel(str(this.part, 'item', 'old_key')) : itemInfo(str(this.part, 'item', 'old_key'))?.label) || 'the right key'}`;
   }
   step(dt, ctx) {
-    const r = R(ctx), say = (t, c) => (r ? r.feed(t, c) : ctx.game?.toast?.(t)); if (!r && this.need !== 'level' && this.need !== 'stat') return;
+    const r = R(ctx), say = (t, c) => (r ? r.feed(t, c) : ctx.game?.toast?.(t)); if (!r && this.need === 'quest') return;
     if (this.hintT > 0) this.hintT -= dt;
     if (!this.open && this.met(r)) {
       const p = this.player; const near = p && p.pos.distanceTo(this.pos) < 10;
@@ -501,17 +505,17 @@ class MapMarker extends Mech {
 
 class RestSpot extends Mech {
   constructor(part, ctx) { super(part, ctx); makeInteractable(this, 2.6, 1.4); this.prompt = 'Rest'; this.cool = 0; }
-  canInteract() { return !!R(this.ctx) && this.cool <= 0; }
+  canInteract() { return this.cool <= 0; }
   step(dt) {
     this.hub.tick(dt); tickBubble(this, dt); if (this.cool > 0) this.cool -= dt;
     const f = this.refs.fire; if (f) { const k = 1 + Math.sin(this.t * 13) * 0.08 + Math.sin(this.t * 7.3) * 0.06; f.scale.set(1, k, 1); f.rotation.y += dt * 2; }
     if (Math.floor(this.t * 3) !== Math.floor((this.t - dt) * 3)) this.burst('fire', this.world(0.7, 0.5, 0), { count: 1, size: 0.4 });
   }
   interact() {
-    const r = R(this.ctx); if (!r) return; this.cool = 3;
-    r.heal(r.maxHp, true); for (const c of r.companions) c.dead = false;
+    const r = R(this.ctx), g = this.ctx.game; this.cool = 3;
+    if (r) { r.heal(r.maxHp, true); for (const c of r.companions) c.dead = false; } else { g?.heal?.(g.maxHearts); this.ctx.pals?.healAll?.(); }
     try { this.ctx.game?.setCheckpoint?.(this.world(0, 0.2, 1.6), this.yaw); } catch (e) {}
-    r.feed(`${str(this.part, 'name', 'Campsite')}: rested. You will start here if you fall.`, '#7dff9a');
+    const said = `${str(this.part, 'name', 'Campsite')}: rested. You will start here if you fall.`; if (r) r.feed(said, '#7dff9a'); else g?.toast?.(said);
     this.burst('sparkle', this.world(-0.9, 0.8, 0), { count: 24, color: 0x7dff9a }); this.sfx('heal');
   }
   dispose() { try { this.hub.remove(this); } catch (e) {} super.dispose?.(); }
@@ -542,7 +546,7 @@ class Drop extends Entity {
     }
     if (this.t > 90) ctx.despawn?.(this);
   }
-  collect(ctx) { if (this.got) return; this.got = true; try { R(ctx)?.pickup(this.drop); } catch (e) { console.error('[rpg drop]', e); } try { ctx.particles?.burst('sparkle', this.pos.clone(), { count: 8, color: 0xfff2b0 }); } catch (e) {} ctx.despawn?.(this); }
+  collect(ctx) { if (this.got) return; this.got = true; try { const r = R(ctx); if (r) r.pickup(this.drop); else ctx.loot?.take(this.drop); } catch (e) { console.error('[rpg drop]', e); } try { ctx.particles?.burst('sparkle', this.pos.clone(), { count: 8, color: 0xfff2b0 }); } catch (e) {} ctx.despawn?.(this); }
 }
 
 // ------------------------------------------------------------------ defs
@@ -570,13 +574,13 @@ const defs = [
   {
     ...common, id: 'rpg_loot_chest', category: 'items', inside: { when: ['opened'], old: ({ contents, table = 'treasure_s', gives = 'hat:cap', colours, dress }) => (contents === 'clothes_item' ? [{ piece: 'clothes_item', props: { gives, ...(colours && { colours }), ...(dress && { dress }) } }] : { table }) }, label: 'Loot Chest', size: [1.3, 1.0, 0.9], scaleMode: 'none',
     tags: ['rpg', 'loot', 'chest', 'treasure', 'drop', 'kit:rpg'],
-    description: 'A chest that bursts open with a loot table (gear with rarities, consumables, coins). Lock it to need a key; once = stays open in this save',
+    description: 'A chest that bursts open with a loot table: things for the bag, weapons, clothes, coins, any piece. Lock it to need a key. Once: it stays open in this save',
     props: {
       contents: { type: 'select', label: 'Contents', options: [{ value: 'table', label: 'Loot table' }, { value: 'clothes_item', label: 'Clothes' }], default: 'table', showIf: (p) => !p.props?.$inside, tip: 'A loot table, or clothes you pick: Lad puts them on, and they go into his wardrobe' },
       gives: { type: 'text', label: 'Clothes', default: 'hat:cap', hidden: true, tip: 'What is inside' }, colours: { type: 'object', label: 'Colours', hidden: true, tip: 'Its colours' }, dress: { type: 'object', label: 'What the outfit looks like', hidden: true, tip: 'Kept with the piece' },
       table: { ...T('Loot table', 'treasure_s', LOOT_TIP), showIf: (p) => !p.props?.$inside && p.props?.contents !== 'clothes_item' },
       look: S('Look', Object.keys(LOOKS), 'wooden', 'Wooden, iron, royal (rolls the table twice for gear) or crystal'),
-      level: N('Loot level', 0, 0, 50, 1, 'Level of the gear inside (0 = the hero\'s level)'),
+      level: { ...N('Loot level', 0, 0, 50, 1, 'Level of the gear inside, in an old RPG level (0 = the hero\'s level)'), hidden: true },
       locked: BO('Locked', false, 'Needs one key to open'),
       once: BO('Once per save', true, 'Off: it is full again whenever the level restarts'),
       name: T('Name', 'Chest', 'Shown on the map once seen'),
@@ -624,7 +628,7 @@ const defs = [
   {
     ...common, id: 'rpg_level_gate', category: 'items', label: 'Level Gate', size: [4.8, 4.9, 1], scaleMode: 'none',
     tags: ['rpg', 'gate', 'door', 'level', 'lock', 'requirement', 'kit:rpg'],
-    description: 'A portcullis with a plaque: the bars rise once the hero reaches a level, has enough of a stat, finished a quest or carries an item. Walk up to see what it needs',
+    description: 'A portcullis with a plaque: the bars rise once the hero reaches a level, has enough of a stat, finished a quest or has something in the bag. Walk up to see what it needs',
     props: {
       need: S('Opens when', Object.keys(GATE_COL), 'level', 'level = hero level, stat = a stat at least, quest = a quest is done, item = an item in the bag'),
       value: N('Level / stat value', 5, 1, 50, 1, 'The level or stat value needed'),
@@ -672,7 +676,7 @@ const defs = [
   {
     ...common, id: 'rpg_rest_spot', category: 'items', label: 'Campsite', size: [2.4, 0.8, 2], scaleMode: 'none',
     tags: ['rpg', 'rest', 'camp', 'heal', 'checkpoint', 'bed', 'kit:rpg'],
-    description: 'A bedroll by a campfire: rest to heal fully, wake knocked-out companions and make it your checkpoint',
+    description: 'A bedroll by a campfire: rest to heal fully and make it your checkpoint. Companions who were knocked out wake up',
     props: { name: T('Name', 'Campsite', 'Shown when you rest') },
     buildMesh: (part, kit) => restMesh(part, kit),
     colliders: () => [cyl(0.55, 0.3, [0.7, 0, 0])],

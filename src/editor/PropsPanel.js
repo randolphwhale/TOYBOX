@@ -51,6 +51,7 @@ import { DIES, asKind, kindName, pieceSays } from './comeBackSection.js';
 import { canChange } from '../play/deathRule.js';
 import { inForce, openGame } from './SystemsDisplays.js';
 import { statsOf } from '../core/stats.js';
+import { bonusRows, takesBonus } from './bonusRows.js';
 import { goesOnWall } from './surfaces.js';
 import { POWERUPS, powerupName } from '../play/powerups.js';
 import { madeInLegacy } from '../systems/pieceEra.js';
@@ -1199,6 +1200,12 @@ registerPropSection({
   }
 });
 
+// a placed weapon or garment with a bonus of its own (systems/items/bonus.js)
+registerPropSection({
+  id:'bonus',title:'Bonuses',icon:'star',order:3,color:'#ffb02e',
+  appliesTo:c=>c.parts.every(p=>takesBonus({piece:p.type})),isOn:c=>c.has('$bonus'),summary:c=>{const v=c.values('$bonus');return v.some(x=>JSON.stringify(x)!==JSON.stringify(v[0]))?'Mixed':v[0]?(v[0].name||`${(v[0].gives?.length||0)+(v[0].random||0)}`):'None'},
+  render(el,c){const p=c.parts[0];el.append(...bonusRows(c,{piece:p.type,props:p.props},(fn,label)=>{const o={piece:p.type,props:{...p.props}};fn(o);c.set('$bonus',o.props.$bonus,label)}))},
+});
 // one piece that does not do what its kind does when the hero dies ($dies, play/deathRule.js)
 registerPropSection({
   id:'dies',title:'When the hero dies',icon:'undo',order:60,color:'#e0533f',

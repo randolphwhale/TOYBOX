@@ -1,17 +1,18 @@
 // The controls of Lad's stats and skills (core/stats.js), the same for a level or area (LevelSettings.js) and the whole game (game/TitleDesigner.js).
 //   st: the settings in force   why: what here uses them, in words, or false   put(value | undefined, label): undefined = when something uses them
 //   -> [nodes], laid out by row(label, control...) and note(text) of whoever shows them
-import { MOST_POINTS, PRICES, SIX, TWELVE, cleanSkills, cleanStats, newId, skillsOf, statsOf } from '../core/stats.js';
+import { MOST_POINTS, PRICES, SIX, STAT_ICONS, TWELVE, cleanSkills, cleanStats, newId, skillsOf, statsOf } from '../core/stats.js';
 import { effectIds, effectKind, effectText, nameStats } from '../play/effects.js';
 import { MOVE_ORDER, moveLabel } from '../play/player/moveset.js';
 import { healthOf } from '../core/health.js';
 import { h } from './dom.js';
 import { icon } from './icons.js';
+import { icon as itemIcon } from '../ui/itemIcons.js';
 
 const CSS = `.st-one{border-radius:10px;background:var(--soft,#f4f6fc);margin:4px 0;font:700 12.5px var(--font)}.st-one>summary{display:flex;align-items:center;gap:7px;padding:8px;cursor:pointer;list-style:none;min-width:0}.st-one>summary::-webkit-details-marker{display:none}
 .st-one>summary i{flex:none;width:14px;height:14px;border-radius:50%;background:var(--c,#8f97b8)}.st-one>summary b{font-weight:800}.st-one>summary small{margin-left:auto;color:var(--ink3);text-align:right;font:700 11px/1.2 var(--font)}
 .st-in{display:flex;flex-direction:column;gap:6px;padding:0 8px 8px}.st-in>div{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.st-in>div>span:first-child{flex:0 0 62px}.st-in input[type=text]{flex:1 1 90px;min-width:0}.st-in select{flex:1 1 90px;min-width:0;width:auto}
-.st-in .n{width:52px!important;flex:none!important;min-width:0}.st-in input[type=color]{width:34px;height:28px;padding:2px;border:0;background:none}.st-fx{border-top:1px solid #0001;padding-top:5px}.st-fx b{flex:1 1 100%;display:flex;align-items:center}.st-fx b button{margin-left:auto}.st-in .says{color:var(--ink3);font:700 11.5px/1.3 var(--font)}`;
+.st-in .n{width:52px!important;flex:none!important;min-width:0}.st-in input[type=color]{width:34px;height:28px;padding:2px;border:0;background:none}.st-fx{border-top:1px solid #0001;padding-top:5px}.st-fx b{flex:1 1 100%;display:flex;align-items:center}.st-fx b button{margin-left:auto}.st-pics{display:flex;flex-wrap:wrap;gap:2px;flex:1 1 160px}.st-pics button{border:0;border-radius:8px;padding:3px;background:none;cursor:pointer;line-height:0}.st-pics button.on{background:#fff;box-shadow:0 0 0 2px var(--c) inset}.st-in .says{color:var(--ink3);font:700 11.5px/1.3 var(--font)}`;
 const css = () => { if (!document.getElementById('st-css')) document.head.append(h('style', { id: 'st-css' }, CSS)); };
 const shown = new Set(); // which of them are open, by id: the panel is made anew after every change
 const nameOf = (id) => (id.startsWith('move:') ? moveLabel(id.slice(5)) : effectKind(id)?.label || id);
@@ -44,10 +45,11 @@ export function statsControls(st, why, put, how) {
   const [out, runs] = top(R, why, put, cleanStats, T, { label: 'Stats', key: 'stats', none: 'Nothing here uses stats, so Lad has none.', off: 'Lad has no stats here.' }, how); if (!runs) return out;
   R.list.forEach((s, i) => { const set = (p, label = s.label) => save(R.list.map((x, j) => (j === i ? { ...x, ...p } : x)), 'Stat: ' + label);
     out.push(T.one(s, s.gives.length ? says(s.gives, st).split(', ')[0] + (s.gives.length > 1 ? '\u2026' : '') : 'Only a number', line('Name', T.text(s.label, 'Name of the stat', (label) => set({ label }, label)), h('input', { type: 'color', value: s.color, 'aria-label': 'Colour', onchange: (e) => set({ color: e.target.value }) })),
+      line('Picture', h('div', { class: 'st-pics' }, STAT_ICONS.map((n) => h('button', { class: n === s.icon ? 'on' : '', 'aria-label': n, 'aria-pressed': String(n === s.icon), html: itemIcon(n, 20), onclick: () => set({ icon: n }) })))),
       line('Starts at', T.num(s.start, 0, MOST_POINTS, 'Starts at', (start) => set({ start: Math.round(start) })), h('small', {}, 'most'), T.num(s.top, 1, MOST_POINTS, 'Most', (v) => set({ top: Math.round(v) }))),
       ...T.does(s.gives, (gives) => set({ gives }), { per: true, skip: (id) => id === 'stat:' + s.id }), h('p', { class: 'says' }, s.gives.length ? `Each point: ${says(s.gives.map((g) => ({ ...g, value: g.per > 1 ? g.value / g.per : g.value })).filter((g) => Number.isInteger(g.value) || effectKind(g.id)?.kind === 'percent'), st) || 'see above'}.` : 'It does nothing by itself. Doors, rules and talks can still ask for it.'),
       h('button', { class: cls.act, onclick: () => save(R.list.filter((_, j) => j !== i), 'Take away ' + s.label) }, 'Take this stat away'))); });
-  out.push(h('div', { style: { display: 'flex', gap: '6px', margin: '6px 0' } }, R.list.length < 12 ? h('button', { class: cls.act, 'data-stats': 'add-stat', style: { flex: '1' }, onclick: () => { const id = newId('new stat', R.list); shown.add(id); save([...R.list, { id, label: 'New stat', color: SIX[R.list.length % 6].color, start: 0, top: 20, gives: [] }], 'New stat'); } }, '+ New stat') : null,
+  out.push(h('div', { style: { display: 'flex', gap: '6px', margin: '6px 0' } }, R.list.length < 12 ? h('button', { class: cls.act, 'data-stats': 'add-stat', style: { flex: '1' }, onclick: () => { const id = newId('new stat', R.list); shown.add(id); save([...R.list, { id, label: 'New stat', icon: STAT_ICONS[R.list.length], color: SIX[R.list.length % 6].color, start: 0, top: 20, gives: [] }], 'New stat'); } }, '+ New stat') : null,
     R.own ? h('button', { class: cls.act, 'data-stats': 'usual-stats', style: { flex: '1' }, onclick: () => put({ on: true }, 'The usual six stats') }, 'Back to the usual six') : null));
   out.push(note('Points come from levels, Stat Shrines and rules. The player spends them in the journal.')); return out;
 }

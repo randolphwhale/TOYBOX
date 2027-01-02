@@ -1,6 +1,6 @@
 // W7-05 Satchel and crafting bench. Runtime system attached by the first satchel part that spawns (ensureSatchel(ctx)).
-// Bag: material counts (MATERIALS: 10 materials) + items ('brick', 'trap_<gadget id>'). It lives on the play session: kept on
-//   ctx across restarts and deaths, gone when you leave play mode (nothing is written to localStorage).
+// Bag: material counts (MATERIALS: 10 materials) + items ('brick', 'trap_<gadget id>'), in Lad's one bag (play/bag.js), saved with his game.
+//   Where the older RPG kit runs they are kept on ctx, for this play session.
 // Drops (only while a satchel system is live, i.e. the level has any satchel part):
 //   * breakables: systems/breakables.js calls ctx.satchel.onBreak(block, centre) when a crumble block breaks -> BREAK_DROPS
 //     by the block's material style, scaled by its size
@@ -15,6 +15,7 @@ import * as THREE from 'three';
 import { satchelUI } from '../ui/hud/satchel.js';
 import { createMaking, GADGETS } from './making.js';
 import { getWeapon } from './api.js';
+import { registerItems } from './items/items.js';
 import { gearHere, idFor } from './pieceEra.js';
 import { lockInput } from './npc.js';
 import { panelNav, step as navStep } from '../ui/hud/menunav.js';
@@ -34,6 +35,7 @@ export const MATERIALS = {
 export const MAT_IDS = Object.keys(MATERIALS);
 export const ITEMS = { brick: { label: 'Bricks', color: 0xd9663a } };
 for (const g of GADGETS) ITEMS['trap_' + g.id] = { label: g.label, color: g.color, trap: true };
+registerItems([...Object.entries(MATERIALS), ...Object.entries(ITEMS)].map(([id, m]) => ({ id, group: 'material', label: m.label, desc: m.trap ? 'Place it with the Trap Kit' : id === 'brick' ? 'For the Wand of Making' : 'For the crafting bench', color: m.color, value: m.rare ? 10 : 1 })));
 export const labelOf = (id) => MATERIALS[id]?.label || ITEMS[id]?.label || id;
 
 // [material, min, max, chance=1]
@@ -120,7 +122,7 @@ export function ensureSatchel(ctx) {
 }
 
 export function createSatchel(ctx) {
-  const bag = (ctx._satchelBag ||= {});
+  const own = (ctx._satchelBag ||= {}), B = () => ctx.bag?.things ?? own; // Lad's one bag (play/bag.js)
   const ui = satchelUI();
   const offs = [];
   const gains = {}; // id -> {n, t} recent gain flash for the HUD
@@ -128,20 +130,20 @@ export function createSatchel(ctx) {
   let nearText = '', nearT = 0, flashT = 0, flashText = '', hintT = 0;
   const bench = { open: false, owner: null, tab: 0, sel: 0, msg: '', msgOk: true, msgT: 0, click: null, cool: 0, made: 0 };
 
-  const count = (id) => Math.max(0, bag[id] | 0);
+  const count = (id) => Math.max(0, B()[id] | 0);
   const can = (cost) => { for (const k in cost) if (count(k) < cost[k]) return false; return true; };
   function add(id, n = 1, pos = null, quiet = false) {
     if (!(n > 0)) return;
-    bag[id] = count(id) + n;
+    B()[id] = count(id) + n; if (ctx.bag) ctx.bag.version++;
     const g = (gains[id] ||= { n: 0, t: 0 }); g.n += n; g.t = 1.6;
     if (!quiet) {
       const p = ctx.player?.pos;
       sfx(ctx, 'pickup', pos || p, { pitch: MATERIALS[id]?.rare ? 1.6 : 1.15 + Math.random() * 0.2, volume: 0.6 });
       if (MATERIALS[id]?.rare) { sfx(ctx, 'coin', pos || p, { pitch: 1.4 }); }
     }
-    try { ctx.events?.emit('satchel', { id, n, count: bag[id] }); } catch (e) {}
+    try { ctx.events?.emit('satchel', { id, n, count: count(id) }); } catch (e) {}
   }
-  function spend(cost) { if (!can(cost)) return false; for (const k in cost) bag[k] = count(k) - cost[k]; try { ctx.events?.emit('satchel', { spent: cost }); } catch (e) {} return true; }
+  function spend(cost) { if (!can(cost)) return false; for (const k in cost) B()[k] = count(k) - cost[k]; try { ctx.events?.emit('satchel', { spent: cost }); } catch (e) {} return true; }
   const flash = (t) => { flashText = t; flashT = 2.2; };
 
   // ---- drops
@@ -315,7 +317,7 @@ export function createSatchel(ctx) {
   }
 
   const S = {
-    name: 'satchel', _gen: ctx.combat, disposed: false, bag, _offs: offs,
+    name: 'satchel', _gen: ctx.combat, disposed: false, get bag() { return B(); }, _offs: offs,
     count, can, add, spend, dropAt, onBreak, flash, craft, openBench, closeBench,
     get bench() { return bench; },
     get recipeCount() { return bench.open ? tabRecipes(bench.tab).length : 0; },
@@ -350,6 +352,6 @@ export function createSatchel(ctx) {
   };
   S._pre = { name: 'satchelBench', update: (dt) => { if (!S.disposed) benchStep(dt); } };
   S.making = createMaking(ctx, S);
-  ctx.rewind?.add({ name: 'satchel', roots: [bag, gains, bench], get: () => [nearText, nearT, flashT, flashText, hintT], set: (v) => { [nearText, nearT, flashT, flashText, hintT] = v; } }); // checkpoint rewind (play/rewind.js)
+  ctx.rewind?.add({ name: 'satchel', roots: [own, gains, bench], get: () => [nearText, nearT, flashT, flashText, hintT], set: (v) => { [nearText, nearT, flashT, flashText, hintT] = v; } }); // checkpoint rewind (play/rewind.js)
   return S;
 }

@@ -13,12 +13,12 @@ const ACTS = ['die', 'collect', 'onHit', 'onPlayerContact', 'onSignal', 'onPlaye
 const CHANNEL = /channel|signal|^(in|out|input|output|when|opens|sets|a|b)\d?$/i;
 const HOOKS = { // state that a kind owns, by the name its system gave it (ctx.rewind.add)
   owned: ['wardrobe'], garage: ['garage'],
-  pickups: ['ammo', 'satchel', 'spells', 'fusion', 'making', 'hatchery', 'effects'],
+  pickups: ['ammo', 'satchel', 'bag', 'spells', 'fusion', 'making', 'hatchery', 'effects'],
   props: ['stable'],
   quests: ['rules', 'objectives', 'quest', 'puzzle', 'battle', 'challenge', 'pals'],
 };
 const COUNTS = { coins: 'currency', found: 'currency', stars: 'stars', keys: 'doors' };
-const SAVED = { quests: ['flags', 'vars', 'achieving', 'party', 'battle'], home: ['cards', 'home'], pickups: ['inventory', 'satchel', 'bag', 'gear'], owned: ['wardrobe'] };
+const SAVED = { quests: ['flags', 'vars', 'achieving', 'party', 'battle'], home: ['cards', 'home'], pickups: ['inventory', 'satchel', 'bag', 'bonuses', 'opened', 'gear'], owned: ['wardrobe'] };
 const SHOWS = new Set(['appear', 'vanish', 'toggle']), WORKS = new Set(['open', 'close', 'lock', 'unlock', 'motionStart', 'motionStop', 'motionReverse', 'waterLevel', 'drain', 'setProp', 'setBehaviour', 'setSpeed']);
 const own = (e) => { const v = e?.part?.props?.$dies; return v === 'stay' || v === 'back' ? v : null; };
 const shot = (e) => !!e?.isProjectile || /^proj_/.test(e?.part?.type || '');

@@ -37,6 +37,7 @@ export const EFFECT_KINDS = {
   dodge: { label: 'Chance to slip a hit (%)', kind: 'amount', min: 1, max: 90, step: 1, d: 5, say: (v) => `slips ${v}% of hits` },
   revive: { label: 'Gets up once', kind: 'switch', note: 'Once a life: what would knock him out leaves him a last bit of health.', say: () => 'gets up once' },
   spoils: { label: 'Chance to heal by beating a foe (%)', kind: 'amount', min: 1, max: 100, step: 5, d: 20, say: (v) => `${v}% of beaten foes heal` },
+  regen: { label: 'Heals by itself (each minute)', kind: 'amount', min: 1, max: 60, step: 1, d: 2, say: (v, health) => `heals ${healthWords(health, v)} a minute` }, // play/bag.js
   wave: { label: 'Stomps make a ring (metres)', kind: 'amount', min: 1, max: 10, step: 0.5, d: 2.5, say: (v) => `stomps hit all within ${v} m` },
   magnet: { label: 'Coins come to him (metres)', kind: 'amount', min: 1, max: 15, step: 0.5, d: 3, say: (v) => `coins come from ${v} m` },
   coins: { label: 'Coins he gets', kind: 'percent', min: -90, max: 500, step: 5, d: 10, say: more('gets', 'coins') },

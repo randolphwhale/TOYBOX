@@ -144,10 +144,11 @@ export function createRules(ctx) {
   const tokens = [];
   const invEmit = () => { try { C.events?.emit?.('ruleInventory', inv.all()); } catch (e) {} };
   const inv = {
+    own: (k) => { k = inorm(k); return tokens.some((t) => t.live && t.given && t.a.has(k)) && !/^(ability|power):/.test(k); }, // given by name, not a piece he collected
     get(k) { k = inorm(k); if (!k) return 0; let n = 0; for (const t of tokens) if (t.live && t.a.has(k)) n++; return n; },
     add(k, n = 1) {
       k = inorm(k); n = Math.trunc(num(n, 1)); if (!k || !n) return;
-      if (n > 0) for (let i = 0; i < Math.min(n, 999); i++) tokens.push({ a: new Set([k]), live: true });
+      if (n > 0) for (let i = 0; i < Math.min(n, 999); i++) tokens.push({ a: new Set([k]), live: true, given: true });
       else { let m = -n; for (let i = tokens.length - 1; i >= 0 && m > 0; i--) if (tokens[i].live && tokens[i].a.has(k)) { tokens[i].live = false; m--; } }
       compact(); invEmit();
     },

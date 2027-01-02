@@ -43,7 +43,7 @@ const crate = (props, ext, seed) => { const s = mkWorld([...flat(), P('wooden_cr
   s = crate(holds('loot'), { tables: { loot: table([E('table:more', 100)]), more: table([E('gem', 100)]) } }); assert.equal(only(s, 'gem').length, 1, 'a shared table, with another in it'); assert(!s.w.ctx.kits?.rpg); clean(s);
   s = crate(holds('gone')); clean(s);
   const from = new Set(); for (let k = 1; k < 25; k++) { s = crate(holds(table([E('coin', 100, [1, 4])])), undefined, k * 977); from.add(only(s, 'coin').length); } assert.deepEqual([...from].sort(), [1, 2, 3, 4], 'from 1 to 4 of them');
-  assert(kitsFor({ parts: [{ type: 'wooden_crate', props: holds(table([{ piece: 'rpg_loot_chest', w: 1 }])) }] }, true).includes('rpg'), 'a piece in a table brings its kit');
+  assert(kitsFor({ parts: [{ type: 'wooden_crate', props: holds(table([{ piece: 'rpg_companion_recruit', w: 1 }])) }] }, true).includes('rpg'), 'a piece in a table brings its kit');
   assert(!kitsFor({ parts: [{ type: 'wooden_crate', props: holds('treasure_s') }], ext: { tables: { a: table([E('heart', 1)]) } } }, true).includes('rpg'));
   const goal = []; eachInside(holds(table([E('goal_star', 100)], [E('goal_star', 1)])), (i, d, sure) => goal.push(sure)); assert.deepEqual(goal, [true, false], 'only an always one is certain');
 }
@@ -66,7 +66,7 @@ ok('rare drops come as much more often as it says');
 // ---- in the game: a cap that finds rare drops, with and without RPG
 {
   const cap = (effects) => ({ settings: { wardrobe: { effects, clothes: { 'hat:cap': [{ id: 'rareDrops', value: 300 }] } } } }), t = table([E('heart', 90), E('gem', 10)]);
-  const run = (effects, wears, ext) => { const s = mkWorld([...flat(), P('wooden_crate', [0, 0, 2], { props: holds(t) }), ...(ext ? [P('rpg_loot_chest', [9, 0, 9])] : [])], undefined, undefined, { ...cap(effects), ext }); s.settle(5); if (wears) s.w.ctx.wardrobe.wear('hat', ['cap']); return s; };
+  const run = (effects, wears, ext) => { const s = mkWorld([...flat(), P('wooden_crate', [0, 0, 2], { props: holds(t) }), ...(ext ? [P('rpg_loot_chest', [9, 0, 9])] : [])], undefined, undefined, { ...((c) => (ext ? { settings: { ...c.settings, systems: { rpg: { on: true } } } } : c))(cap(effects)), ext }); s.settle(5); if (wears) s.w.ctx.wardrobe.wear('hat', ['cap']); return s; };
   const gems = (s) => { const e = only(s, 'wooden_crate')[0], c = s.w.ctx; let g = 0; c.rng = seeded(21); const k = c.kits?.rpg; for (let i = 0; i < 2000; i++) g += (k ? k.rollInside(e, t) : R.rollPieces(t, c.level, c.rng, c.effects.total('rareDrops'))).filter((d) => d.item?.piece === 'gem').length; return g / 20; };
   const on = run(true, true), off = run(false, true), bare = run(true, false); assert.deepEqual([on, off, bare].map((s) => s.w.ctx.effects.total('rareDrops')), [4, 1, 1], 'only when worn, and only where clothes have effects');
   assert(!on.w.ctx.kits?.rpg); assert(Math.abs(gems(on) - 40) < 4 && Math.abs(gems(bare) - 10) < 2.5); on.w.ctx.wardrobe.takeOff('hat:cap'); assert.equal(on.w.ctx.effects.total('rareDrops'), 1, 'off with the cap');
@@ -80,7 +80,7 @@ ok('clothes that find rare drops, in a crate and with RPG');
 // ---- with RPG
 {
   const watch = (s) => { const c = s.w.ctx, spawn = c.spawn; s.k = c.kits.rpg; s.rolled = []; c.spawn = function (type, o) { if (type === 'rpg_drop') s.rolled.push(o.props.drop); return spawn.call(this, type, o); }; return s; };
-  const ext = { rpg: { enemyLevel: 3 } }, foe = (props, x = ext) => { const s = mkWorld([...flat(), P('enemy_walker', [0, 0, 4], { props })], undefined, undefined, { ext: x }); s.settle(5); return watch(s); }, beat = (s) => { only(s, 'enemy_walker')[0].die('poof'); s.run(200); return s; };
+  const ext = { rpg: { enemyLevel: 3 } }, foe = (props, x = ext) => { const s = mkWorld([...flat(), P('enemy_walker', [0, 0, 4], { props })], undefined, undefined, { ext: x, settings: { systems: { rpg: { on: true } } } }); s.settle(5); return watch(s); }, beat = (s) => { only(s, 'enemy_walker')[0].die('poof'); s.run(200); return s; };
   let s = beat(foe(holds(table([E('sparks', 100, [5, 5])], [E('key', 1), E('xp', 1, [7, 7])])))); assert.equal(only(s, 'key').length, 1, 'a piece lands'); assert.deepEqual(s.rolled.map((d) => d.kind).sort(), ['sparks', 'xp'], 'mixed with RPG things, and no usual drops'); clean(s);
   const xp = s.k.xp; assert(xp > 7, 'the experience of the fight comes as well');
   { let usual = 0; for (let i = 0; i < 8; i++) usual += beat(foe({})).rolled.length; assert(usual > 0, 'the usual loot, to compare with'); }
@@ -90,7 +90,7 @@ ok('clothes that find rare drops, in a crate and with RPG');
   const def = registry.getDef('enemy_walker'); assert.equal(insideOf(def, { $loot: 'mine' }).table, 'mine'); assert.equal(insideOf(def, {}).table, null);
   s = beat(foe({ $loot: 'mine' }, { rpg: { enemyLevel: 3, loot: { mine: table([E('gem', 100)], [E('sparks', 1)]) } } })); assert.equal(only(s, 'gem').length, 1, 'a piece in a shared table drops from the old setting too'); assert.equal(s.rolled.filter((d) => d.kind === 'sparks').length, 1); clean(s);
   // chests
-  const chest = (props, x = ext) => { const s = mkWorld([...flat(), P('rpg_loot_chest', [0, 0, 3], { props })], undefined, undefined, { ext: x }); s.settle(5); const c = only(s, 'rpg_loot_chest')[0]; watch(s); c.interact(); s.run(200); return s; };
+  const chest = (props, x = ext) => { const s = mkWorld([...flat(), P('rpg_loot_chest', [0, 0, 3], { props })], undefined, undefined, { ext: x, settings: { systems: { rpg: { on: true } } } }); s.settle(5); const c = only(s, 'rpg_loot_chest')[0]; watch(s); c.interact(); s.run(200); return s; };
   assert.equal(insideOf(registry.getDef('rpg_loot_chest'), {}).table, 'treasure_s'); s = chest({}); assert(s.rolled.length > 0, 'as made');
   s = chest({ level: 20, ...holds(table([E('gear:@any', 100)], [E('heart', 1)])) }); assert.deepEqual([only(s, 'heart').length, s.rolled.length, s.rolled[0].kind, s.rolled[0].gear.lvl], [1, 1, 'gear', 20], 'a piece and gear of the chest\'s level'); clean(s);
   s = chest(holds(table([{ give: 'gear:@any', w: 100, n: [1, 1], lvl: [30, 30] }]))); assert.equal(s.rolled[0].gear.lvl, 30, 'a level range of its own');

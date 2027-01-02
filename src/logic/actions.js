@@ -5,6 +5,7 @@
 //     anim(entity, kind), caption(text, who, sec), time() }
 // Targeted verbs first offer the verb to each entity: entity.onRuleAction(verb, args, ctx) === true means the part handled it
 // (doors animate open, NPCs talk ...). Otherwise the generic behaviour below applies, so EVERY part can be wired without custom code.
+import { itemInfo } from '../systems/items/items.js';
 import * as THREE from 'three';
 import { POWERUPS } from '../play/powerups.js';
 import { EFFECT_KINDS } from '../play/effects.js';
@@ -70,6 +71,7 @@ function openClose(X, e, open, i, a) {
 export function itemKey(s) { const k = low(s).replace(/\s+/g, ' '); return k; }
 const SPECIAL = { coin: 'coin', coins: 'coin', heart: 'heart', hearts: 'heart', key: 'key', keys: 'key', star: 'star', stars: 'star', spark: 'spark', sparks: 'spark', life: 'life', lives: 'life' }; // sparks: money in levels from before coins were the only one. Paid in coins, which no goal or bonus counts
 const special = (X, k) => (SPECIAL[k] === 'life' && !X.ctx.lives?.limited ? undefined : SPECIAL[k]); // where lives are unlimited, "life" is an item like any other
+const bagId = (s) => low(s).replace(/^rpg:/, '').replace(/[\s-]+/g, '_'); // things of the one bag (play/bag.js): 'Heart Tonic' is heart_tonic
 export function haveItem(X, item) {
   const k = itemKey(item), g = X.ctx.game;
   switch (special(X, k)) {
@@ -81,7 +83,7 @@ export function haveItem(X, item) {
     case 'life': return X.ctx.lives.left;
   }
   if (k.startsWith('power:')) return X.ctx.player?.hasPowerup?.(k.slice(6)) ? 1 : 0;
-  let n = X.inv.get(k);
+  let n = X.inv.get(k) + (X.ctx.bag?.count(bagId(item)) || 0);
   if (!n && X.ctx.equipment?.has?.(String(item))) n = 1;
   return n;
 }
@@ -99,6 +101,7 @@ function give(X, item, n) {
   const pid = k.startsWith('power:') ? String(item).trim().slice(6) : POWERUPS[String(item).trim()] ? String(item).trim() : null;
   if (pid && POWERUPS[pid]) { try { return p?.givePowerup?.(pid) !== false; } catch (err) { return false; } }
   if (X.ctx.equipment?.give && !X.inv.get(k) && safeWeapon(item)) { try { if (X.ctx.equipment.give(String(item).trim(), null, { found: true })) return true; } catch (err) {} }
+  if (X.ctx.bag && itemInfo(bagId(item))) { X.ctx.bag.add(bagId(item), n, { quiet: true }); return true; }
   X.inv.add(k, n); return true;
 }
 function take(X, item, n) {
@@ -113,6 +116,7 @@ function take(X, item, n) {
     case 'life': return X.ctx.lives.lose(n);
   }
   if (k.startsWith('power:')) { X.ctx.player?.removePowerup?.(k.slice(6)); return true; }
+  if (X.ctx.bag?.take(bagId(item), n)) return true;
   if (X.inv.get(k) >= n) { X.inv.add(k, -n); return true; }
   try { X.ctx.equipment?.remove?.(String(item).trim()); } catch (err) {}
   return true;
