@@ -1,0 +1,32 @@
+name: Verify water-successor-adb2d08
+on:
+  push:
+    branches: ['checks/water-successor-adb2d08']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - name: Regenerate and compare the manifests
+        run: |
+          node dev/build/manifest.mjs
+          git diff --stat -- src/franchises
+          git diff --exit-code --quiet -- src/franchises
+      - name: Check the pieces
+        if: success() || failure()
+        run: |
+          export NODE_PATH="$PWD/node_modules"
+          rc=0
+          sed -e "s/P('water',/P('water_block',/g;s/P('water_blob',/P('water_ball',/g;s/P('water_poly',/P('water_lake',/g;s/P('water_tube',/P('water_pipe',/g;s/P('water_round',/P('water_pond',/g;s/P('water_sea',/P('water_ocean',/g" dev/qa/successor/swimEdges.test.mjs > dev/qa/successor/new-water-review.mjs || rc=1
+          node dev/qa/successor/new-water-review.mjs free || rc=1
+          node dev/qa/successor/new-water-review.mjs || rc=1
+          exit "$rc"
