@@ -4,6 +4,7 @@ import { healthOf } from '../../core/health.js';
 import { TOP_LEVEL, wholeLevel } from '../../systems/enemyLevels.js';
 import { levelsControls } from '../levelsControls.js';
 import { skillsControls, statsControls } from '../statsControls.js';
+import { questControls, sharedGoals } from '../goalsControls.js';
 import { healthControls } from '../healthControls.js';
 import { dyingControls } from '../dyingSection.js';
 import { comeBackControls } from '../comeBackSection.js';
@@ -226,6 +227,8 @@ export function openTitleDesigner(host, ctx, o = {}) {
         row: (label, ...kids) => (['Levels and XP', 'Stats', 'Skills'].includes(label) ? kids[0] : h('div', { class: 'gb-row', style: { alignItems: 'center', margin: '3px 0' } }, h('span', { style: { flex: '0 0 130px', font: '700 13px var(--font)' } }, label), ...kids)) };
       for (const [key, label, make] of [['levels', 'Lad\u2019s levels', levelsControls], ['stats', 'Lad\u2019s stats', statsControls], ['skills', 'Lad\u2019s skills', skillsControls]])
         kids.push(field(label, ...make(G.options, false, (v, said) => { if (v) G.options[key] = v; else delete G.options[key]; commit(said); body(); }, grow), h('small', {}, 'For every level that sets none of its own.')));
+      const goals = { ...grow, whole: true, level: { parts: [], settings: {} }, st: G.options, own: { goals: G.options.goals, quests: G.options.quests }, put: (key, v, said) => { if (v) G.options[key] = v; else delete G.options[key]; commit(said); body(); } };
+      kids.push(field('Quests', ...questControls(goals), h('small', {}, 'For every level: a quest can begin in one level and go on in another.')), field('Goals for several places', ...sharedGoals(goals)));
       kids.push(field('Enemy level', h('div', { class: 'gb-row' }, h('input', { class: 'gb-input', style: { width: '78px', flex: 'none' }, type: 'number', min: 1, max: TOP_LEVEL, step: 1, placeholder: 'Auto', value: G.options.enemyLevel || '', 'data-key': 'enemyLevel', 'aria-label': 'Enemy level', onkeydown: (e) => { e.stopPropagation(); if (e.key === 'Enter') e.target.blur(); }, onchange: (e) => { const v = wholeLevel(e.target.value); if (v) G.options.enemyLevel = v; else delete G.options.enemyLevel; commit('Enemy level'); body(); } })),
         h('small', {}, (G.options.enemyLevel ? `Every enemy is level ${G.options.enemyLevel}, unless its level, a Level Zone or its own panel says otherwise.` : 'Empty is Auto: enemies follow Lad\u2019s level.'))));
       const coins = coinBonusControls(coinBonus(G.options), (v, label) => { if (v) G.options.coinBonus = v; else delete G.options.coinBonus; commit(label); body(); }, sliceList('powerup', Object.values(POWERUPS).filter((p) => !p.retired)).map((p) => ({ id: p.id, label: powerupName(p, true) || p.id })), { select: 'gb-select', num: 'gb-input gb-narrow' });

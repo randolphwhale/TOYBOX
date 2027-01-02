@@ -63,6 +63,7 @@ import { cleanWeapons } from './weaponsRecord.js';
 import { cleanAchievements, joinAchievements, levelAchievements, withoutAchievements } from './achievements.js';
 import { DEATH_RULES, cleanComeBack } from '../play/deathRule.js';
 import { eachInside } from '../parts/insideRules.js';
+import { cleanGoals, cleanQuests } from '../core/goals.js';
 import { cleanSpecies, mergeSpecies, asSpecies } from '../parts/speciesRules.js';
 import { cleanWardrobe } from './wardrobeRecord.js';
 import { LevelStore, minifyLevel, unminifyLevel } from '../core/LevelStore.js';
@@ -163,7 +164,7 @@ function wholeGame(op) {
   const rows = cleanRows(op.systems); if (Object.keys(rows).length) o.systems = rows;
   const wardrobe = cleanWardrobe(op.wardrobe); if (wardrobe) o.wardrobe = wardrobe;
   const weapons = cleanWeapons(op.weapons); if (weapons) o.weapons = weapons;
-  const species = cleanSpecies(op.species); if (species) o.species = species;
+  const species = cleanSpecies(op.species); if (species) o.species = species; const goals = cleanGoals(op.goals), quests = cleanQuests(op.quests); if (goals) o.goals = goals; if (quests) o.quests = quests;
   if (DEATH_RULES.includes(op.onDeath)) o.onDeath = op.onDeath;
   const back = cleanComeBack(op.comeBack); if (back) o.comeBack = back;
   const dying = gameDying(op); if (dying) o.dying = dying; // options.lives of older games is read here too

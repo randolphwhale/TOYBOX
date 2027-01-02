@@ -26,7 +26,7 @@ export const GAME_SETTINGS = ['look', 'hero', 'costume', 'time', 'onDeath', 'coi
 // These belong to the place they are set in. An area never picks up a second copy of the level's goals, and the level's Death Zone is
 // drawn around the level's own ground: in a cave below it, it would be deadly.
 export const PLACE = new Set(['objectives', 'objectiveMode', 'deathZones', 'killY']);
-const OWN = new Set(['inherit', 'systems', 'wardrobe', 'weapons', 'species', 'dying', 'comeBack', 'furniture', 'pieces', ...PLACE]); // furniture, pieces: version stamps (systems/furniture.js, systems/pieceEra.js), not settings
+const OWN = new Set(['inherit', 'systems', 'wardrobe', 'weapons', 'species', 'goals', 'quests', 'dying', 'comeBack', 'furniture', 'pieces', ...PLACE]); // furniture, pieces: version stamps (systems/furniture.js, systems/pieceEra.js), not settings
 const INHERIT_EXT = ['view', 'rpg', 'quest', 'puzzle'];
 const unset = (v) => v === undefined || v === '';
 // the three ways a level can already say what time it is (settings.time is the new one)
@@ -42,7 +42,7 @@ export function giveGame(level, game, hub = false) {
   if (isObj(o.systems) && Object.keys(o.systems).length) own.systems = clone(o.systems);
   if (isObj(o.wardrobe) && Object.keys(o.wardrobe).length) own.wardrobe = clone(o.wardrobe);
   const weapons = cleanWeapons(o.weapons); if (weapons) own.weapons = weapons;
-  if (isObj(o.species) && Object.keys(o.species).length) own.species = clone(o.species);
+  for (const k of ['species', 'goals', 'quests']) if (isObj(o[k]) && Object.keys(o[k]).length) own[k] = clone(o[k]);
   const back = cleanComeBack(o.comeBack); if (back) own.comeBack = back;
   const dying = gameDying(o); if (hub && dying?.per !== 'game') delete dying?.lives; if (dying) own.dying = dying;
   if (Object.keys(own).length) ext.gameSettings = own; else delete ext.gameSettings;
@@ -74,7 +74,7 @@ export function belowOf(level, game = level?.ext?.gameSettings) {
   out.systems = mergeSystems(game?.systems, main);
   out.wardrobe = main?.ext?.settled ? { ...main.settings.wardrobe } : mergeWardrobe(game?.wardrobe, main?.settings?.wardrobe); // outfits and clothes join
   out.weapons = mergeWeapons(game?.weapons, main?.settings?.weapons);
-  out.species = mergeSpecies(game?.species, main?.settings?.species);
+  for (const k of ['species', 'goals', 'quests']) out[k] = mergeSpecies(game?.[k], main?.settings?.[k]);
   const back = main?.ext?.settled ? main.settings.comeBack : mergeComeBack(game?.comeBack, main?.settings); if (back) out.comeBack = { ...back }; else delete out.comeBack;
   out.dying = main?.ext?.settled ? { ...main.settings.dying } : mergeDying(game?.dying, main && ownDying(main));
   return out;
@@ -86,7 +86,7 @@ export function settingsOf(level, game = level?.ext?.gameSettings) {
   if (Object.keys(systems).length) out.systems = systems; else delete out.systems;
   const wardrobe = mergeWardrobe(below.wardrobe, own.wardrobe); if (Object.keys(wardrobe).length) out.wardrobe = wardrobe; else delete out.wardrobe;
   const weapons = mergeWeapons(below.weapons, own.weapons); if (Object.keys(weapons).length) out.weapons = weapons; else delete out.weapons;
-  const species = mergeSpecies(below.species, own.species); if (Object.keys(species).length) out.species = species; else delete out.species;
+  for (const k of ['species', 'goals', 'quests']) { const all = mergeSpecies(below[k], own[k]); if (Object.keys(all).length) out[k] = all; else delete out[k]; }
   const back = mergeComeBack(below.comeBack, own); if (back) out.comeBack = back; else delete out.comeBack; // choosing one of the two presets again fills in every kind (play/deathRule.js)
   const dying = mergeDying(below.dying, ownDying(level, mainArea(level) ? 'area' : 'level')); if (Object.keys(dying).length) out.dying = dying; else delete out.dying;
   delete out.inherit; return out;

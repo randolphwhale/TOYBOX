@@ -22,7 +22,7 @@ ok('numbers');
     const s = world(parts, {}, ext); assert(s.w.ctx.growth, 'something asks'); assert.deepEqual(Object.keys(s.w.ctx.kits || {}), [], 'and brings nothing else'); assert.deepEqual(s.errs, []); assert(systemsIn(s.w.level).has('levels'));
     assert.equal(world(parts, { levels: { on: false } }, ext).w.ctx.growth, null, 'off is off');
   }
-  assert(neededIn({ parts: [gate({ need: 'level', value: 2 })], settings: {} }).has('levels')); assert.deepEqual(kitsFor({ parts: [gate({ need: 'quest', quest: 'x' })], settings: {} }, true), ['rpg'], 'a quest still needs its kit');
+  assert(neededIn({ parts: [gate({ need: 'level', value: 2 })], settings: {} }).has('levels')); assert.deepEqual(kitsFor({ parts: [gate({ need: 'quest', quest: 'x' })], settings: {} }, true), [], 'nor does a quest');
 }
 ok('only where something uses them');
 

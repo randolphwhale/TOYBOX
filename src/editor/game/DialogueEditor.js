@@ -12,6 +12,8 @@
 // counter, item count, text effects) · Up / Down at the ends move between rows · Ctrl+Enter Try it.
 // API: openDialogueEditor(ed, name?, {tab:'script'|'tree'|'try'}), listDialogues(level), scriptFromTree, treeFromScript,
 //   uniqueName(map, base), speakersOf(ed).
+import { oldQuests } from '../../core/goals.js';
+import { inForce } from '../SystemsDisplays.js';
 import { registerPanel } from '../panels/registry.js';
 import { registerSelectionAction } from '../tools/registry.js';
 import { h } from '../dom.js';
@@ -273,7 +275,7 @@ export function popForm(el, title, fields, onDone, close) {
 }
 
 // ------------------------------------------------------------------ vocabularies for menus
-function levelQuests(ed) { const ob = ed.store.getLevel().settings?.objectives || []; return [...new Set(ob.map((o) => o?.group).filter(Boolean))]; }
+function levelQuests(ed) { const l = ed.store.getLevel(), st = inForce(l), ob = st.objectives || []; return [...new Set([...Object.values({ ...oldQuests(l.ext?.rpg?.quests), ...st.quests }).filter(Boolean).map((q) => q.name), ...ob.map((o) => o?.group).filter(Boolean)])]; }
 const ITEMS = ['coin', 'star', 'key', 'heart'];
 const ACTION_MENU = [
   ['give', 'Give', 'an item, coins, a star…'], ['take', 'Take', 'an item from the hero'], ['setGameFlag', 'Remember', 'set a flag ("helped Mossby")'],

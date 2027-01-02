@@ -40,7 +40,7 @@ export function useKit(n) { if (KIT_NAMES.includes(n)) extraUse.add(n); }
 // Discovery runs before lazy definitions exist. Resolve placed and scripted parts
 // with the same conventions, including franchise-prefixed skins.
 const prefixKit = new Map(Object.entries(KIT_PREFIX).flatMap(([k, names]) => names.map(n => [n, k])));
-const ALONE = new Set(['rpg_level_zone', 'rpg_level_gate', 'rpg_stat_shrine', 'rpg_loot_chest', 'rpg_drop', 'rpg_rest_spot']); // these work without the kit their name belongs to (systems/toughness.js, play/growth.js, play/loot.js)
+const ALONE = new Set(['rpg_level_zone', 'rpg_level_gate', 'rpg_stat_shrine', 'rpg_loot_chest', 'rpg_drop', 'rpg_rest_spot', 'rpg_quest_giver', 'rpg_map_marker']); // these work without the kit their name belongs to (systems/toughness.js, play/growth.js, play/loot.js, play/quests.js)
 const byId = (type) => ALONE.has(type) ? undefined : prefixKit.get(type.slice(0, type.indexOf('_') + 1)) || (isKartPiece(type) ? 'kart' : isHomePiece(type) ? 'home' : undefined);
 const actions = {
   battle: 'givePet healParty startBattle',
@@ -49,7 +49,6 @@ const actions = {
   view: 'setView setLayer',
   puzzle: 'resetPuzzle undoPuzzle solvePuzzle',
   mode: 'addScore setRound endGame',
-  rpg: 'startQuest',
   kart: 'startRace kartGiveItem kartBoost kartSlow kartCoins kartSetLaps kartEndRace kartRestart kartTow kartSetDifficulty'
 };
 const actionKit = new Map(Object.entries(actions).flatMap(([k, names]) => names.split(' ').map(n => [n, k])));
@@ -65,7 +64,7 @@ function requiredKits(level, running = false) {
   if (!level) return used;
   for (const name of KIT_NAMES) {
     const value = level.ext?.[name];
-    if (value && (typeof value !== 'object' || Object.keys(value).length)) used.add(name);
+    if (value && (typeof value !== 'object' || Object.keys(value).some((k) => name !== 'rpg' || !['quests', 'loot'].includes(k)))) used.add(name); // quests and loot tables of an older RPG level work without the kit
   }
   function part(type, props) {
     if (typeof type !== 'string') return;
@@ -73,7 +72,6 @@ function requiredKits(level, running = false) {
     if (k) { if (!(running && k === 'home' && !needsHome(type, props, level))) used.add(k); }
     else if (/^[a-z]+_kt_|^crumb_kh_/.test(type)) used.add('kart');
     else if (/^[a-z]+_pz_/.test(type)) used.add('puzzle');
-    if (type === 'rpg_level_gate' && props?.need === 'quest') used.add('rpg'); // it asks for a quest
     if (props?.stock) for (const id of vendorItems(type, props.stock)) part(id);
     if (Array.isArray(props?.$inside?.items)) for (const it of props.$inside.items) part(it?.piece, it?.props);
     eachTablePiece(props?.$inside?.table, (it) => part(it.piece, it.props));

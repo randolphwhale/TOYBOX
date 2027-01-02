@@ -6,7 +6,7 @@ export function storyFor(app){
  const book=r?.game.options.threads||c?.level.ext?.threadPreview;
  if(!book?.scenes?.length)return;
  const save=r?.save||c.save;
- return {r,book,save,t:threads(book,save,c.gameInfo?.levelId||book.testLevel,c.kits?.rpg,c.signals)};
+ return {r,book,save,t:threads(book,save,c.gameInfo?.levelId||book.testLevel,c.kits?.rpg||c.quests?.forStories,c.signals)};
 }
 // laid out in units (12u), drawn by handheld/mirror.js: --hh names what stands behind an element
 const CSS=`

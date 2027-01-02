@@ -4,6 +4,7 @@ import { ladView } from '../ladView.js';
 import { mirror, units } from '../handheld/mirror.js';
 import { domNav, hintHTML, registerPanelOpener } from './menunav.js';
 import { effectText } from '../../play/effects.js';
+import { rewardText } from '../../core/goals.js';
 import { GROUP_ICON, itemInfo } from '../../systems/items/items.js';
 import { hasIcon, icon } from '../itemIcons.js';
 import { ICONS as MATERIAL } from './satchel.js';
@@ -23,6 +24,7 @@ const CSS = `
 .jr-st button { width: 28u; height: 25u; padding-bottom: 3u; font-size: 19u; font-weight: 800; color: #fff; --hh: btn leaf 7; } .jr-st button.nav-focus { color: #5b3a2b; --hh: btn gold 7; } .jr-st button.no { visibility: hidden; }
 .jr-sk { display: grid; grid-template-columns: repeat(auto-fill, minmax(122u, 1fr)); grid-auto-rows: max-content; gap: 7u; } .jr-sk button { min-height: 58u; padding: 6u 7u 9u; display: flex; flex-direction: column; justify-content: space-between; gap: 4u; text-align: left; color: #5b3a2b; font-size: 13u; line-height: 1.05; --hh: card #fffaf0 paper 8; }
 .jr-sk b { font-size: 15u; font-weight: 800; } .jr-sk button.on { --hh: card #ffe8a8 paper 8; } .jr-sk button.far { color: #a58a78; --hh: card #efe0c2 paper 8; } .jr-sk button.nav-focus { --hh: card #fffaf0 paper 8 | chosen gold 8; } .jr-sk button.on.nav-focus { --hh: card #ffe8a8 paper 8 | chosen red 8; } .jr-sk button.far.nav-focus { --hh: card #efe0c2 paper 8 | chosen gold 8; }
+.jr-q { flex: none; display: flex; flex-direction: column; gap: 2u; padding: 7u 12u 9u; --hh: card #fffaf0 paper 8; font-size: 14u; } .jr-q > div { display: flex; align-items: center; gap: 6u; } .jr-q b { font-size: 16.5u; flex: 1; } .jr-q p { margin: 0 0 2u; color: #8a6a55; } .jr-q small { color: #8a6a55; font-size: 13u; } .jr-q .did, .jr-q.done b { color: #8a6a55; } .jr-q button { width: 27u; height: 25u; --hh: btn #4cb84c 6; color: #fff; font-weight: 800; } .jr-q button.nav-focus { --hh: btn #ffc93c 6; }
 .jr-bag { flex: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(56u, 1fr)); gap: 6u; } .jr-bag button { position: relative; height: 55u; display: grid; place-items: center; --hh: card #fffaf0 paper 8; } .jr-bag i svg { width: 34u; height: 34u; display: block; } .jr-bag b { position: absolute; right: 5u; bottom: 6u; font-size: 15u; font-weight: 800; color: #5b3a2b; } .jr-bag button.nav-focus { --hh: card #fffaf0 paper 8 | chosen gold 8; }
 .jr-gear { grid-template-columns: 26u 130u 1fr 30u; margin-top: 3u; } .jr-gear i { width: 24u; height: 24u; } .jr-gear i svg { width: 24u; height: 24u; }
 .jr-info { flex: none; min-height: 34u; display: flex; flex-wrap: wrap; align-items: center; gap: 4u; padding: 6u 2u 0; font-size: 14u; line-height: 1.1; } .jr-info b { font-size: 16u; font-weight: 800; margin-right: 3u; } .jr-info i { font-style: normal; padding: 3u 8u 5u; color: #fff; --hh: btn leaf 6; } .jr-info i.why { --hh: btn violet 6; }
@@ -57,6 +59,18 @@ const PAGES = {
     T.tip(G.skills.some((s) => s.price.of === 'points') ? (left ? `${left} point${left === 1 ? '' : 's'} to spend` : 'No points to spend now') : '');
   },
 };
+// ---- quests: the ones he is on, each with its steps; then those he did
+Object.assign(PAGES, { quests(box, T) {
+  const { ctx } = T, Q = ctx.quests, all = Q.log().filter((q) => q.state !== 'none').sort((a, b) => (a.state === 'done') - (b.state === 'done'));
+  for (const q of all) {
+    const done = q.state === 'done', row = el('div', 'jr-q' + (done ? ' done' : '')), head = el('div'), later = q.steps.filter((s) => !s.active).length, gets = rewardText(q.def?.rewards, { stats: !!ctx.growth?.stats, levels: !!ctx.growth?.hasLevels });
+    const look = () => T.about(done ? 'Done' : 'For it', done ? [q.def?.thanks || q.name] : gets.length ? gets : ['Thanks']); row.append(head); head.append(el('b', '', q.name)); row.dataset.quest = q.id || q.name;
+    if (q.id && !done) { const on = el('button', 'at', q.off ? '' : '\u2713'); on.setAttribute('aria-pressed', String(!q.off)); on.setAttribute('aria-label', q.name + ': show it while playing'); on._look = look; on.onclick = () => { Q.show(q.id, q.off); ctx.audio?.play('ui', { pitch: 1.2 }); T.again(); }; head.append(el('small', '', 'On screen'), on); }
+    if (!done) { if (q.def?.summary) row.append(el('p', '', q.def.summary)); for (const s of q.steps) if (s.active) row.append(el('span', s.done ? 'did' : '', (s.done ? '\u2713 ' : '\u2022 ') + s.text + (!s.done && s.ob.count > 1 ? ` (${s.ob.type === 'fetch' ? s.ob.have : s.ob.n} of ${s.ob.count})` : ''))); if (later) row.append(el('small', '', `${later} more ${later === 1 ? 'step' : 'steps'}`)); }
+    row.onmouseenter = look; box.append(row);
+  }
+  if (!all.some((q) => q.id && q.state !== 'done')) T.about(all.some((q) => q.state === 'active') ? 'Quests' : 'All done', []);
+} });
 // ---- the bag: tiles with a picture and a number, and below them the weapons, clothes and charms with a bonus of their own
 Object.assign(PAGES, { bag(box, T) {
   const { ctx } = T, B = ctx.bag, kind = ctx.game?.healthKind, grid = el('div', 'jr-bag'), many = (n) => (n > 1 ? String(n) : ''); box.append(grid);

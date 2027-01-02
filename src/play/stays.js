@@ -15,10 +15,10 @@ const HOOKS = { // state that a kind owns, by the name its system gave it (ctx.r
   owned: ['wardrobe'], garage: ['garage'],
   pickups: ['ammo', 'satchel', 'bag', 'spells', 'fusion', 'making', 'hatchery', 'effects'],
   props: ['stable'],
-  quests: ['rules', 'objectives', 'quest', 'puzzle', 'battle', 'challenge', 'pals'],
+  quests: ['rules', 'objectives', 'quests', 'quest', 'puzzle', 'battle', 'challenge', 'pals'],
 };
 const COUNTS = { coins: 'currency', found: 'currency', stars: 'stars', keys: 'doors' };
-const SAVED = { quests: ['flags', 'vars', 'achieving', 'party', 'battle'], home: ['cards', 'home'], pickups: ['inventory', 'satchel', 'bag', 'bonuses', 'opened', 'gear'], owned: ['wardrobe'] };
+const SAVED = { quests: ['flags', 'vars', 'quests', 'goals', 'achieving', 'party', 'battle'], home: ['cards', 'home'], pickups: ['inventory', 'satchel', 'bag', 'bonuses', 'opened', 'gear'], owned: ['wardrobe'] };
 const SHOWS = new Set(['appear', 'vanish', 'toggle']), WORKS = new Set(['open', 'close', 'lock', 'unlock', 'motionStart', 'motionStop', 'motionReverse', 'waterLevel', 'drain', 'setProp', 'setBehaviour', 'setSpeed']);
 const own = (e) => { const v = e?.part?.props?.$dies; return v === 'stay' || v === 'back' ? v : null; };
 const shot = (e) => !!e?.isProjectile || /^proj_/.test(e?.part?.type || '');
@@ -60,7 +60,7 @@ export function createStays(world, { Image, skipSet, hooks }) {
       const ctx = world.ctx, g = world.game, p = world.player, sig = world.signals, had = new Set(im.entities), R = ctx.rules, G = R?.groups;
       const since = rows.slice(im.row), set = new Set(im.entities.filter((e) => keeps(e))), sync = new Set();
       const keepsRow = (r) => (r.why === 'dying' ? false : r.why === 'spend' ? stay[r.buys] ?? stay.pickups : r.e ? set.has(r.e) || keeps(r.e) : r.what === 'rule' ? stay.quests : r.what === 'goal' ? goalStays(r.i) : stay[COUNTS[r.what]]);
-      const goalStays = (i) => { const o = ctx.objectives?.list[i]; return !!o && stay[o.type === 'defeat' ? 'enemies' : o.type !== 'collect' ? 'quests' : o.tag === 'key' ? 'doors' : ['token', 'mana', 'wisp'].includes(o.tag) ? 'pickups' : /star/.test(o.tag) ? 'stars' : 'currency']; };
+      const goalStays = (i) => { const o = ctx.objectives?.list[i]; return !!o && (o.survives ? o.survives === 'yes' : stay[o.type === 'defeat' ? 'enemies' : o.type !== 'collect' ? 'quests' : o.tag === 'key' ? 'doors' : ['token', 'mana', 'wisp'].includes(o.tag) ? 'pickups' : /star/.test(o.tag) ? 'stars' : 'currency']); };
 
       // what he holds or rides, when that goes back and he does not
       if (stay.pickups && p) {
