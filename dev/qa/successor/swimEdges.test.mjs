@@ -145,4 +145,16 @@ if (!only || only === 'rest') { // 11. air, gear, things he carries, a big and a
   { const s = make('ball'); s.p.hurt?.(1, { from: V(5, 2.5, 0) }); s.run(40); ok(swims(s), 'a hit does not knock him out of his ball', s.p.state); }
   { const s = make('moving ball'); s.p.respawn(); s.run(30); ok(!swims(s) && s.p.grounded, 'he comes back on land, not in his old water', s.p.state); }
 }
+if (!only || only === 'free') { // 12. the move "Stop at the edge" off: he goes out where he is steered, and falls. Nothing else takes him out (w, 1 Jan 2027)
+  const free = (name, off) => { const s = make(name, off); s.p.setMove('swimHold', false); return s; };
+  for (const name of ['ball', 'large ball', 'flattened ball', 'pool in the air', 'two blocks touching', 'moving ball']) {
+    for (const [what, set] of Object.entries({ nothing: () => {}, Space: (s) => s.key('jump', true) })) { const s = free(name, V(0.3, -0.2, 0)); s.run(300, () => { set(s); return swims(s); }); ok(swims(s), `${name}, switched off: ${what} keeps him in`, s.p.state); }
+    { const s = free(name, V(0, 0, 0)); let v = null, y = 0; const bv = body(s).velW; s.run(300, () => { s.i.move.z = 1; if (!swims(s)) v = s.vel().sub(bv); return !v; }); ok(v && v.z > 4.5 && Math.abs(v.y) < 3, `${name}, switched off: swimming forward takes him out at his own speed`, v ? v.toArray().map(f2) : 'still in'); s.sounds.length = 0;
+      y = s.p.pos.y; s.run(40, () => { s.i.move.z = 1; }); ok(!swims(s) && s.p.pos.y < y - 1, `${name}, switched off: and he falls`, `${s.p.state} ${f2(s.p.pos.y - y)}`); }
+    { const s = free(name, V(0, 0, 0)); s.run(300, () => { s.key('crouch', true); return swims(s); }); ok(!swims(s) && s.vel().y < -2, `${name}, switched off: holding Shift he sinks out of the underside`, `${s.p.state} ${f2(s.vel().y)}`); }
+  }
+  { const s = swim([P('water', [0, -20, 0], [30, 20, 30])], V(0, -0.5, 0)); s.p.setMove('swimHold', false); let out = 0; s.run(240, (f) => { s.key('jump', f < 60); s.i.move.z = 1; if (!swims(s)) out++; }); ok(!out, 'switched off: the top of a pool holds him as before', `${out} frames out`); }
+  { const s = make('ball'); ok(s.p.moveEnabled('swimHold'), 'it is on unless it is switched off'); s.run(200, () => { s.i.move.z = 1; }); ok(swims(s), 'switched on he stops'); s.p.setMove('swimHold', false); s.run(60, () => { s.i.move.z = 1; return swims(s); }); ok(!swims(s), 'switched off while he is held at the edge, he goes on out', s.p.state); }
+  for (const d of ['up', 'left']) { const s = swim([P('gravity_field', [0, -30, 0], [6, 8, 6], { direction: d }), P('water_blob', [20, 0, 0], [1.5, 1.5, 1.5])], V(20, 3, 0)); s.p.setMove('swimHold', false); s.run(240, () => { s.i.move.z = 1; return swims(s); }); const v = s.vel(); ok(!swims(s) && Math.abs(v.dot(s.up())) < 3, `gravity ${d}, switched off: out at the side`, `${s.p.state}`); }
+}
 console.log(`\n[swimEdges] ${fail ? 'FAIL' : 'PASS'}: ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

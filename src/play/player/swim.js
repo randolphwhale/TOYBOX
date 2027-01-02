@@ -290,7 +290,7 @@ export const SwimMixin = {
     } else { bob = this._bobVel(dt, idle, vy, t); vy = approach(vy, bob, (bob ? 5 : 20) * dt); }
     if (vy >= -1) this._plunge = false;
     v.y = vy + bv.y;
-    this._keepIn(dt, W, e, jump !== sink || this._floatUp);
+    this._keepIn(dt, W, e, jump !== sink || this._floatUp, w, sink && !jump);
     if (pool) this.swimPitch = 0; else this.swimPitch = Math.atan2(jump !== sink ? v.y - bv.y : 0, Math.hypot(v.x - bv.x, v.z - bv.z) || 1e-3);
     const under = this.swimSub !== 'surface';
     if (under && (this._bubbleT -= dt) <= 0) { this._bubbleT = 0.5; this._burst('bubble', _b.set(this.pos.x, this.pos.y + 1.4 * s, this.pos.z), { count: 1, speed: 0.6, size: 0.1 }); }
@@ -305,13 +305,15 @@ export const SwimMixin = {
   },
   // Steady swimming stays in the water. He is stopped where he would be a moment from now, which slows him gently, follows a round
   // edge and holds in a corner. Swimming level he keeps his height along a side; going up or down he slides along the shape.
-  _keepIn(dt, W, e, climbing) {
+  // With the move 'swimHold' off he goes out through a side or an underside when he is steered there, and falls. The top still holds him.
+  _keepIn(dt, W, e, climbing, w, sink) {
     const s = this.scale, hold = HOLD * s, E = this._edges(), v = this.vel, cur = W.current;
     this._poured = false; (this._flow || (this._flow = new THREE.Vector3())).copy(cur);
     if (!e.body) return;
     const u = _u.copy(v).sub(W.vel).add(cur), ease = Math.max(EASE, dt);
     if (e.d - u.length() * ease > hold) return;
     if (e.n.y < 0.5 && cur.x * e.n.x + cur.y * e.n.y + cur.z * e.n.z > 1) { this._poured = true; return; }
+    if (e.n.y < 0.85 && !this.moveEnabled('swimHold') && (w.x * e.n.x + w.z * e.n.z > 0.2 * Math.hypot(e.n.x, e.n.z) || (sink && e.n.y < -0.3))) { this._poured = !this._footing(this._chest(_at), e); return; }
     let asked = false;
     for (let i = 0; i < 6; i++) {
       E.at(this._chest(_at).addScaledVector(u, ease), _edge);

@@ -64,6 +64,7 @@ export const MOVE_INFO = {
   climbLeap: ['Climb leap', 'Jump off a climbable surface', 'wall'],
   swimDash: ['Swim dash', 'A burst of speed in water, and out of it like a dolphin', 'water'],
   waterJump: ['Water jump', 'Hop out of the water', 'water'],
+  swimHold: ['Stop at the edge', 'Lad stops at the sides and the underside of floating water. With this off he swims right out and falls, so staying in takes care', 'water'],
 };
 export const MOVE_ORDER = Object.keys(MOVE_INFO); // the order the menu shows them in
 // how to do each move, for the menu and the "New move" badge (glyph tokens show the player's own keys)
@@ -73,6 +74,7 @@ export const MOVE_HOWTO = {
   airJump: 'With an extra jump equipped, use {jump} in mid-air',
   rollJump: '{jump} while rolling', climbLeap: '{climb:jump} while climbing',
   waterJump: '{swim:jump} at the top of the water, or at its side',
+  swimHold: 'By itself, while swimming. A hop, a dash or a new press of {swim:crouch} still takes you out',
   poundJump: '{jump} as your ground pound lands',
   airSpin: '{spin} in the air, once per jump',
   run: 'Tap a direction twice and hold it: you run until you stop. On a controller, hold the run button',
