@@ -1,0 +1,52 @@
+name: Verify stats-skills-3e3acc7
+on:
+  push:
+    branches: ['checks/stats-skills-3e3acc7']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - name: Regenerate and compare the manifests
+        run: |
+          node dev/build/manifest.mjs
+          git diff --stat -- src/franchises
+          mkdir -p /tmp/manifest
+          cp src/franchises/manifest.meta.gen.js /tmp/manifest/
+          sha256sum /tmp/manifest/manifest.meta.gen.js
+      - uses: actions/upload-artifact@v4
+        with:
+          name: piece-manifest
+          path: /tmp/manifest/manifest.meta.gen.js
+          retention-days: 1
+      - name: Build and prepare the browser on GitHub
+        run: |
+          PUPPETEER_SKIP_DOWNLOAD=1 npm i --no-save puppeteer@24.43.1 playwright@1.63.0
+          npx playwright install --with-deps chromium
+          echo "PUPPETEER_EXECUTABLE_PATH=$(node -p "require('playwright').chromium.executablePath()")" >> "$GITHUB_ENV"
+          npx vite build --outDir /tmp/qa/dist
+      - name: Check the pieces
+        env: { QA_DIST: /tmp/qa/dist }
+        run: |
+          export NODE_PATH="$PWD/node_modules"
+          rc=0
+          node dev/qa/successor/stats.test.mjs || rc=1
+          node dev/qa/successor/statsBrowser.test.mjs --dist /tmp/qa/dist --shots /tmp/shots || rc=1
+          QA_DPR=0.5 node dev/qa/successor/settingsBrowser.test.mjs --dist /tmp/qa/dist || rc=1
+          exit "$rc"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: review-shots
+          path: /tmp/shots/*.png
+          if-no-files-found: ignore
+          retention-days: 1
