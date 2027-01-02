@@ -1,6 +1,7 @@
 // Gives every enemy its strength as it comes into the level: more or less health, and what it does to Lad (the numbers: enemyLevels.js).
 // It needs no RPG. An enemy tougher than as made loses health to a stomp instead of being finished by it.
 import { strengthOf, wholeLevel, placeLevel } from './enemyLevels.js';
+import { heroPower } from '../play/heroHits.js';
 import { partYaw } from '../core/math.js';
 
 const INSTANT = new Set(['stomp', 'pound', 'dive', 'head']);
@@ -26,9 +27,9 @@ export function powerOf(ctx, by) {
 }
 const hook = {
   name: 'tough',
-  pre(e, hit) {
+  pre(e, hit, ctx) {
     if (!e?.tough || !hit || !INSTANT.has(hit.kind) || !(e.hp > 0)) return undefined;
-    return { hit: { ...hit, kind: 'blunt', damage: hit.kind === 'pound' ? 3 : 2, knock: 0, pierceInvuln: true } };
+    return { hit: { ...hit, kind: 'blunt', damage: (hit.kind === 'pound' ? 3 : 2) * (ctx?.effects ? heroPower(ctx) : 1), knock: 0, pierceInvuln: true } };
   },
 };
 export function toughen(e, ctx) {

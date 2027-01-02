@@ -56,6 +56,7 @@ export const TRIGGER_UI = {
   levelStart: { t: ['When the level starts'] },
   timer: { t: ['When', S('value', 'sec', { d: 10 }), 'have passed'], make: () => ({ value: 10 }) },
   every: { t: ['Every', S('every', 'sec', { d: 5 }), S('start', 'delay', { word: 'first after' })], make: () => ({ every: 5 }) },
+  levelReached: { t: ['When the hero reaches level', S('group', 'n', { d: 3 })], make: () => ({ group: 3 }) },
   collectedAll: { t: ['When the hero collects all', S('count', 'count'), 'of', S('group', 'group', { kinds: ['collectible', 'goal'] })] },
   collectedN: { t: ['When the hero collects', S('n', 'n', { d: 3 }), 'of', S('group', 'group', { kinds: ['collectible', 'goal'] })], make: () => ({ n: 3 }) },
   collectedAny: { t: ['When the hero collects any of', S('group', 'group', { kinds: ['collectible', 'goal'] })] },
@@ -121,6 +122,7 @@ export const ACTION_UI = {
   heal: { fam: 'Hero', t: ['heal the hero by', S('value', 'n', { d: 1 })], make: () => ({ value: 1 }) },
   hurt: { fam: 'Hero', t: ['hurt', S('group', 'whoOrGroup'), S('value', 'enum', { opts: [[1, 'by 1'], [2, 'by 2'], [3, 'by 3'], ['ko', '(knock out)']], d: 1 })], make: () => ({ value: 1 }) },
   checkpoint: { fam: 'Hero', t: ['save progress', S('at', 'place', { none: 'where the hero is', word: 'at' })] },
+  giveXp: { fam: 'Hero', t: ['give the hero', S('value', 'num', { d: 20 }), 'XP'], make: () => ({ value: 20 }) },
   knack: { fam: 'Hero', t: [S('on', 'enum', { opts: [[true, 'teach the hero'], [false, 'take away']], d: true }), 'the', S('value', 'enum', { opts: MOVES, d: 'groundPound' }), 'move'], make: () => ({ value: 'groundPound', on: true }) },
   wear: { fam: 'Lad\u2019s clothes', t: ['put', S('value', 'clothes'), 'on the hero'], make: () => ({ value: 'hat:cap' }) },
   takeOff: { fam: 'Lad\u2019s clothes', t: ['take', S('value', 'clothes'), 'off the hero'], make: () => ({ value: 'hat:cap' }) },
@@ -187,7 +189,7 @@ export const COND_UI = [
   { id:'calendar', label:'calendar, season or weather', t:['calendar matches', S('calendar','text',{ph:'summer weekend'})], make:()=>({calendar:'weekend'}), is:c=>c.calendar!=null },
   { id: 'time', label: 'it is day / night', t: ['it is', S('time', 'enum', { opts: [['day', 'day'], ['night', 'night']], d: 'night' })], make: () => ({ time: 'night' }), is: (c) => c.time != null },
   { id: 'chance', label: 'a random chance', t: ['a', S('chance', 'num', { d: 50, unit: '%' }), 'chance'], make: () => ({ chance: 50 }), is: (c) => c.chance != null },
-  { id: 'stat', label: 'the hero\'s coins / score…', t: ['the hero\'s', S('stat', 'enum', { opts: [['coins', 'coins'], ['hearts', 'hearts or health points'], ['keys', 'keys'], ['stars', 'stars'], ['lives', 'lives'], ['score', 'score']], d: 'coins' }), S('op', 'enum', { opts: OPS, d: '>=' }), S('value', 'num', { d: 10 })], make: () => ({ stat: 'coins', op: '>=', value: 10 }), is: (c) => c.stat != null },
+  { id: 'stat', label: 'the hero\'s coins / level / score…', t: ['the hero\'s', S('stat', 'enum', { opts: [['coins', 'coins'], ['hearts', 'hearts or health points'], ['keys', 'keys'], ['stars', 'stars'], ['lives', 'lives'], ['score', 'score'], ['level', 'level']], d: 'coins' }), S('op', 'enum', { opts: OPS, d: '>=' }), S('value', 'num', { d: 10 })], make: () => ({ stat: 'coins', op: '>=', value: 10 }), is: (c) => c.stat != null },
   { id: 'rule', label: 'another rule has fired', t: ['the rule', S('rule', 'rule'), S('fired', 'enum', { opts: [[true, 'has fired'], [false, 'has not fired']], d: true })], make: () => ({ rule: '', fired: true }), is: (c) => c.rule != null },
 ];
 const condUI = (c) => COND_UI.find((u) => u.is(c || {})) || COND_UI[0];

@@ -56,7 +56,7 @@ export class Corner {
   _draw(c, dt) {
     if (c.falls?.length) this._falling(c, dt);
     c.spinT = Math.max(0, c.spinT - dt); c.hopT = Math.max(0, c.hopT - dt);
-    const o = { kind: c.kind, text: c.v ? String(c.shown) : c.txt || '', label: c.label || '', full: !!c.full, gain: c.gainT > 0 && (c.gain > 1 || c.gain < 0 || (c.gain && c.kind === 'lives')) ? (c.gain < 0 ? '\u2212' : '+') + Math.abs(c.gain) : '', spin: Math.round((c.spinT / 0.3) * 8) / 8, hop: c.hopT > 0 ? (c.hopT > 0.06 ? 2 : 1) : 0 };
+    const o = { kind: c.kind, text: c.v ? String(c.shown) : c.txt || '', label: c.label || '', full: !!c.full, gain: c.gainT > 0 && (c.gain > 1 || c.gain < 0 || (c.gain && (c.kind === 'lives' || c.unit))) ? (c.gain < 0 ? '\u2212' : '+') + Math.abs(c.gain) + (c.unit || '') : '', part: c.kind === 'level' ? Math.round((c.part || 0) * 60) / 60 : undefined, spin: Math.round((c.spinT / 0.3) * 8) / 8, hop: c.hopT > 0 ? (c.hopT > 0.06 ? 2 : 1) : 0 };
     if (c.kind === 'rule') { const ic = c.icv || '#', p = /^[a-z]+$/i.test(ic) ? pic(ic, () => { c.pane.redraw(); }) : null; o.icon = (g, x, y) => (p ? g.drawImage(p, x - 8.5, y - 8.5, 17, 17) : /^[a-z]{2,}$/i.test(ic) ? null : drawText(g, ic, x - textWidth(ic) / 2, y - 7, { color: C.tealDark })); }
     const s = counterSize(o); c.pane.draw(s.w, s.h, JSON.stringify(o) + (c.icv || ''), (g, G) => { c.el.style.width = Math.ceil(s.room * G.K) * G.px + 'px'; c.el.style.zIndex = o.gain ? 1 : ''; counter(g, o); });
   }

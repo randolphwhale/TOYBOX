@@ -48,12 +48,18 @@ const ICON = {
   lives(g, x, y) { cap(g, x, y + 11, 27, 16); }, // tries: one hat each
 };
 export const counterIcon = (g, kind, x, y, k = 1) => ICON[kind](g, x, y, k);
-export const counterText = (c) => (c.kind === 'lives' ? '×' : '') + c.text;
+// the level: a felt patch with its number, and a gold thread that goes round as XP comes in. part: 0..1 of the way to the next
+function levelPatch(g, x, y, n, part, hop) {
+  fill(g, C.tealDark, disc(x, y + 1.5, 14)); face(g, C.teal, disc(x, y, 14)); g.save(); g.lineCap = 'butt'; g.lineWidth = 3.4; g.strokeStyle = C.tealDark; g.beginPath(); g.arc(x, y, 11.4, 0, Math.PI * 2); g.stroke();
+  if (part > 0) { g.lineCap = part < 1 ? 'round' : 'butt'; g.strokeStyle = C.gold; g.beginPath(); g.arc(x, y, 11.4, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * part); g.stroke(); } g.restore();
+  const size = n.length > 1 ? 1.05 : 1.3; bare(g, n, x - textWidth(n, { size }) / 2, y - 5.5 * size - 1.5 - (hop || 0), { size, weight: 3, color: C.white });
+}
+export const counterText = (c) => (c.kind === 'level' ? '' : (c.kind === 'lives' ? '×' : '') + c.text);
 // room: how wide the counter itself is; w also holds the "+12" that shows for a moment beside it
 export function counterSize(c) { const room = Math.ceil(32 + (c.label ? textWidth(c.label) + 6 : 0) + textWidth(counterText(c), { size: 1.4 })) + 4; return { room, w: room + (c.gain ? Math.ceil(textWidth(c.gain)) + 10 : 0), h: 30 }; }
 export function counter(g, c) { // c = { kind, text, label, gain, spin 0..1, hop, icon(g, x, y), full }
   const t = counterText(c), lw = c.label ? textWidth(c.label) + 6 : 0, k = c.spin ? Math.abs(Math.cos(c.spin * Math.PI)) : 1;
-  if (ICON[c.kind]) ICON[c.kind](g, 15, 14.5, k); else { fill(g, C.redDark, disc(15, 15.5, 12.5)); face(g, C.cream, disc(15, 14, 12.5)); c.icon?.(g, 15, 14); }
+  if (c.kind === 'level') levelPatch(g, 15, 14.5, c.text, c.part || 0, c.hop); else if (ICON[c.kind]) ICON[c.kind](g, 15, 14.5, k); else { fill(g, C.redDark, disc(15, 15.5, 12.5)); face(g, C.cream, disc(15, 14, 12.5)); c.icon?.(g, 15, 14); }
   if (c.label) bare(g, c.label, 32, 7); bare(g, t, 32 + lw, 4 - (c.hop || 0), { size: 1.4, weight: 3.4, color: c.full ? C.gold : C.white });
   if (c.gain) bare(g, c.gain, 32 + lw + textWidth(t, { size: 1.4 }) + 7, 7, { color: c.gain[0] === '+' ? C.gold : '#ff8a94' });
 }

@@ -113,7 +113,8 @@ export class Hud {
     this.cCoin = this.corner.counter('coin'); this.cKey = this.corner.counter('key', null, true); this.cStar = this.corner.counter('star', null, true);
     this.cLives = this.corner.counter('lives', null, true);
     this.rcount = h('div', { class: 'hz-rcounters' }); // rule vars marked "Show on HUD"
-    this.corner.counters.append(this.cCoin.el, this.cKey.el, this.cStar.el, this.cLives.el, this.rcount);
+    this.cLevel = this.corner.counter('level', null, true);
+    this.corner.counters.append(this.cLevel.el, this.cCoin.el, this.cKey.el, this.cStar.el, this.cLives.el, this.rcount);
     this.el.append(this.corner.el);
     this.clock = new Sign('hud-timer tb-hidden'); this.timer = this.clock.el;
     this.rtimers = h('div', { class: 'hz-rtimers' });
@@ -323,6 +324,14 @@ export class Hud {
     }
     if (c.gainT > 0 && (c.gainT -= this._dtw) <= 0) c.gain = 0; // the corner shows "+N" meanwhile
   }
+  // the level: a patch with a ring that fills up with XP, and goes all the way round before a new level starts it again
+  _level(G) {
+    const c = this.cLevel; if (c.el.classList.contains('tb-hidden') === !!G) c.el.classList.toggle('tb-hidden', !G); if (!G) { c.of = null; return; }
+    const now = G.level + G.part; if (c.of !== G || c.at > now) { c.of = G; c.at = now; c.xp = G.got; c.gain = 0; }
+    if (G.got !== c.xp) { c.gain += G.got - c.xp; c.gainT = 1.2; c.xp = G.got; }
+    if (c.at < now) { const to = Math.min(now, c.at + this._dtw * Math.max(0.9, (now - c.at) * 3)); if (Math.floor(to) > Math.floor(c.at)) c.hopT = 0.2; c.at = to; }
+    c.shown = Math.min(G.level, Math.floor(c.at + 1e-6)); c.part = c.shown >= G.top ? 1 : c.at - c.shown; c.v.textContent = `Level ${c.shown}`; c.unit = ' XP'; if (c.gainT > 0 && (c.gainT -= this._dtw) <= 0) c.gain = 0;
+  }
   update(dt) {
     const ctx = this.ctx; if (!ctx) return;
     this.lab?.update(); if (this._grid !== grid(true).key) { this._grid = grid(true).key; this.el.classList.toggle('narrow', narrow()); document.documentElement.style.setProperty('--hh-px', grid(true).px + 'px'); for (const c of this.el.querySelectorAll('.hh-pane')) c.pane?.again(); }
@@ -354,6 +363,7 @@ export class Hud {
     this._counter(this.cKey, g.keys, (g.keys ?? 0) > 0 || early('keys'));
     this._counter(this.cStar, g.stars, (g.stars ?? 0) > 0);
     this._counter(this.cLives, ctx.lives?.shown, !!ctx.lives?.limited && !ctx.kits?.mode?.showsLives);
+    this._level(ctx.growth);
     this.last.init = true;
     this._ruleWidgets();
     this.corner.update(this.rc?.values(), this._dtw);

@@ -97,7 +97,7 @@ export function createStays(world, { Image, skipSet, hooks }) {
       }
 
       // how all of that is now
-      const hold = new Set([...set, ...lying]), skip = skipSet(), hookNames = new Set([...Object.keys(HOOKS).flatMap((k) => (stay[k] ? HOOKS[k] : [])), ...(stay.quests || stay.enemies ? ['rpg'] : [])]);
+      const hold = new Set([...set, ...lying]), skip = skipSet(), hookNames = new Set([...Object.keys(HOOKS).flatMap((k) => (stay[k] ? HOOKS[k] : [])), ...(stay.quests || stay.enemies ? ['rpg', 'growth'] : [])]);
       for (const e of world.entities) if (!hold.has(e)) skip.add(e); for (const e of im.entities) if (!hold.has(e)) skip.add(e);
       for (const v of Object.values(Object.getOwnPropertyDescriptors(ctx))) if (plain(v.value)) skip.add(v.value);
       for (const list of Object.values(world._sys)) for (const r of list) skip.add(r.sys);
@@ -109,7 +109,7 @@ export function createStays(world, { Image, skipSet, hooks }) {
       for (const e of hold) if (!e._static) now.visit(e); for (const o of hero) now.visit(o); for (const r of inside?.recs || []) now.visit(r);
       const states = mine.map((h) => { for (const o of typeof h.roots === 'function' ? h.roots() : h.roots || []) now.visit(o); const v = h.get?.(); now.visit(v); return [h, v]; });
       if (!stay.quests) for (const cr of rules) now.visit(cr);
-      const data = im.save?.data, saves = data ? [...Object.keys(SAVED).flatMap((k) => (stay[k] ? SAVED[k] : [])), ...(stay.quests || stay.enemies ? ['rpg'] : [])].filter((k) => k in data).map((k) => { now.visit(data[k]); return [k, data[k]]; }) : [];
+      const data = im.save?.data, saves = data ? [...Object.keys(SAVED).flatMap((k) => (stay[k] ? SAVED[k] : [])), ...(stay.quests || stay.enemies ? ['rpg', 'growth'] : [])].filter((k) => k in data).map((k) => { now.visit(data[k]); return [k, data[k]]; }) : [];
       now.drain(); now.weakTables([...hold]); const solid = new Set(world.col.all); // a tilted world keeps solids of its own (gravity.js): those are not put among these
       const still = [...set].filter((e) => e._static && !gone(e)).map((e) => ({ e, on: !e.inactive, cols: e.colliders.map((c) => [c, c.enabled]) })), shown = [...sync].map((e) => [e, !e.inactive]);
       const dead = [...set].filter(gone), kinds = new Map(dead.map((e) => [e, G?.isGone(e)])), sigs = [...(stay.doors ? new Set([...Object.keys(sig.state), ...Object.keys(sig._vals)]) : channels)].map((c) => [c, !!sig.state[c], sig._vals[c]]);

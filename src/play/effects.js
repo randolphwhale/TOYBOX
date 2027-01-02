@@ -24,6 +24,8 @@ export const EFFECT_KINDS = {
   speed: { label: 'Running speed', kind: 'percent', min: -50, max: 100, step: 5, d: 15, say: (v) => `runs ${Math.abs(v)}% ${v < 0 ? 'slower' : 'faster'}`, tune: (t, f) => scale(t, ['runSpeed', 'groundAccel'], f) },
   swim: { label: 'Swimming speed', kind: 'percent', min: -50, max: 100, step: 5, d: 30, say: (v) => `swims ${Math.abs(v)}% ${v < 0 ? 'slower' : 'faster'}`, tune: (t, f) => scale(t, ['swimSpeed', 'swimAccel'], f) },
   safe: { label: 'Safe time after a hit', kind: 'percent', min: -50, max: 200, step: 10, d: 50, say: (v) => `safe ${Math.abs(v)}% ${v < 0 ? 'shorter' : 'longer'} after a hit`, tune: (t, f) => scale(t, ['iframes'], f) },
+  damage: { label: 'Damage he does', kind: 'percent', min: -90, max: 500, step: 5, d: 10, say: (v) => `hits ${Math.abs(v)}% ${v < 0 ? 'softer' : 'harder'}` }, // play/heroHits.js
+  xp: { label: 'XP he gets', kind: 'percent', min: -90, max: 500, step: 5, d: 20, note: 'Only where Lad has levels.', say: (v) => `gets ${Math.abs(v)}% ${v < 0 ? 'less' : 'more'} XP` }, // play/growth.js
   glide: { label: 'Glide', kind: 'switch', say: () => 'can glide', tune: (t) => { t.glide = true; } },
   rareDrops: { label: 'Rare drops', kind: 'percent', min: -50, max: 300, step: 10, d: 50, note: 'For loot tables. A drop is rare when its chance is 10% or less.', say: (v) => `finds rare drops ${Math.abs(v)}% ${v < 0 ? 'less' : 'more'} often` }, // read where a table is rolled: systems/inside.js, kits/rpg/engine.js
   heartLimit: { label: 'Most hearts he can have', kind: 'max', min: 1, max: 10, step: 1, d: 1, say: (v, health) => `never more than ${healthWords(health, v)}` },

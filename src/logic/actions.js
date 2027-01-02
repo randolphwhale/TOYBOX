@@ -212,6 +212,7 @@ export const ACTIONS = {
     const id = String(a.effect ?? ''), secs = num(a.seconds, 0), v = num(a.value, 0), E = X.ctx.effects; if (!E || !EFFECT_KINDS[id]) return;
     if (secs > 0) E.set('rule:' + id + ':timed', [{ id, value: v }], { secs }); else E.add('rule:' + id, id, v);
   },
+  giveXp(X, a) { (X.ctx.kits?.rpg || X.ctx.growth)?.giveXp(Math.max(0, Math.round(num(a.n ?? a.value, 0))), 'rule'); },
   effectOff(X, a) { const id = String(a.effect ?? ''); X.ctx.effects?.clear('rule:' + id); X.ctx.effects?.clear('rule:' + id + ':timed'); },
   // Lad's clothes (systems/wardrobe.js). value: 'hat:cap' or 'outfit:<id>'
   wear(X, a) { X.ctx.wardrobe?.putOn(String(a.value ?? ''), a.colours || null); },

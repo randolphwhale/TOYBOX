@@ -43,7 +43,7 @@ export const memories=[
  ['gear','Equipment','Weapons, ammunition and selected slot'],
  ['deck','Magic','Deck, spell levels and mana'],
  ['pals','Companions','Travelling pals'],
- ['rpg','RPG progress','Stats, equipment and quest progress'],
+ ['rpg','Levels and quests','XP, levels, stats, equipment and quest progress'],
  ['pets','Pets and battles','Party, storage and trainer records'],
  ['home','Home','Rooms, furniture, décor and bag'],
  ['flags','Story flags','Named flags and saved variables']
