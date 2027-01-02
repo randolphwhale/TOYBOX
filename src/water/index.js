@@ -331,7 +331,7 @@ export function createWater(ctx) {
       const fresh = !!s?.body?.cfg?.fresh, hero = ctx.player;
       // the insides of water are only drawn for an eye inside: of that one hanging body, or of every pool, for they can lie side by side
       for (const b of W.bodies) { const q = b.object3D?.userData?.water; if (!q?.fresh) continue; if (!dive) dive = createDive({ scene: deps.scene, camera: cam }); if (q.inner) q.inner.visible = fresh && want > 0 && (b === s.body || (s.mode !== 'blob' && b.water?.mode !== 'blob')); }
-      if (hero?.pos) LOOK.hero.value.set(hero.pos.x, hero.pos.y, hero.pos.z, hero.scale || 1); // he keeps his own colours under water
+      if (hero?.pos) { LOOK.hero.value.set(hero.pos.x, hero.pos.y, hero.pos.z, hero.scale || 1); LOOK.heroUp.value.set(0, 1, 0); if (hero.gravityFrame?.q) LOOK.heroUp.value.applyQuaternion(hero.gravityFrame.q); } // he keeps his own colours under water
       if (fresh && !dive) dive = createDive({ scene: deps.scene, camera: cam });
       LOOK.lens.value.z = fresh && want > 0 ? 1 : 0; if (dive) { dive.update(fresh ? { on: want > 0, surfaceY: s.mode === 'blob' ? null : s.surfaceY } : { on: false }); if (fresh) S.k = 0; }
       uw.update(dt, { k: S.k, surfaceY: surf, tint: S.tint, deep: S.deep, glow: S.glow, camY: _p.y, murk });
