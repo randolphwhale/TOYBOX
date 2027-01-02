@@ -23,10 +23,32 @@ const play = async () => { await ev(() => document.activeElement?.blur?.()); awa
 const stop = async () => { await ev(() => app.exitPlay()); await until(() => app.mode === 'edit'); };
 const at = () => ev(() => { const p = app.world.player.pos; return [p.x, p.y, p.z].map((x) => +x.toFixed(2)); });
 const near = (a, b, r = 1.2) => Math.hypot(a[0] - b[0], a[2] - b[2]) < r;
+// Same-area movement advances on the world clock. In a software browser even the
+// 0.75 s Departure Pad can take over six real seconds. A stalled clock still fails.
+const gameTime = () => ev(() => app.world.ctx.time);
+const passage = async (start, side) => {
+  const result = await until((start, side) => {
+    const { ctx, player } = app.world, elapsed = ctx.time - start;
+    if (elapsed > 1.5) return 'late';
+    return player.pos.x * side > 3 ? 'arrived' : false;
+  }, 30000, start, side);
+  if (result !== 'arrived') console.log('door timing', result || 'stalled', (await gameTime()) - start, await at());
+  return result === 'arrived';
+};
+const advance = async (seconds) => {
+  const start = await gameTime();
+  return until((start, seconds) => app.world.ctx.time - start >= seconds, 30000, start, seconds);
+};
+// A different area or level starts a new clock, so those journeys keep their own deadline.
 // put Lad in front of a piece and walk him in
-const walkIn = async (id, done, ms = 6000) => {
+const walkIn = async (id, destination, ms = 20000) => {
   await ev((id) => { const p = app.world.player, d = app.world.entities.find((e) => e.part?.id === id), t = d.world(0, 0.2, 3.2); p.teleport(t, d.yaw + Math.PI); app.world.ctx.camera?.snapBehind?.(); }, id);
-  await sleep(500); await K.down('w'); const r = await until(done, ms); await K.up('w'); return r;
+  await sleep(500); await K.down('w');
+  try {
+    if (typeof destination === 'function') return await until(destination, ms);
+    if (destination === 0) return await advance(2);
+    return await passage(await gameTime(), destination);
+  } finally { await K.up('w'); }
 };
 await pg.waitForFunction(() => !!window.app?.editor, { timeout: 90000 });
 
@@ -46,22 +68,22 @@ await select('a', 'b'); await ev(() => app.editor.duplicate()); await sleep(200)
 const dup = await ev(() => app.editor.store.parts.filter((p) => p.type === 'progress_door' && !['a', 'b'].includes(p.id)).map((p) => [p.id, p.props.entrance]));
 ok(dup.length === 2 && dup[0][1] === '@' + dup[1][0] && dup[1][1] === '@' + dup[0][0], 'copies of the pair lead to each other', dup);
 await ev(() => app.editor.undo()); await play();
-ok(await walkIn('a', () => app.world.player.pos.x > 3), 'walking in brings him to the other door', await at()); await sleep(1200);
+ok(await walkIn('a', 1), 'walking in brings him to the other door', await at()); await sleep(1200);
 let s = await at(); ok(near(s, [6, 1, 3.4], 2), 'he stands in front of it and is not taken back', s);
 ok(await ev(() => { const c = app.camera.position, p = app.world.player.pos, d = app.world.entities.find((e) => e.part?.id === 'b').pos; return Math.hypot(c.x - d.x, c.z - d.z) > Math.hypot(p.x - d.x, p.z - d.z); }), 'the door is behind him, so he is in sight'); await shot('3_arrived');
-ok(await walkIn('b', () => app.world.player.pos.x < -3), 'and the way back works', await at());
-ok(await walkIn('a', () => app.world.player.pos.x > 3), 'and the first door works a second time', await at()); await stop();
+ok(await walkIn('b', -1), 'and the way back works', await at());
+ok(await walkIn('a', 1), 'and the first door works a second time', await at()); await stop();
 
 console.log('through his own eyes, and a door for show');
 const eyesLevel = level('Eyes', P('a', 'link_door', [-6, 1, 6], { target: '@here', entrance: '@b' }, 180), P('b', 'link_door', [6, 1, 0], { target: '@here', entrance: '@a' }, 90), P('shut', 'link_door', [0, 1, -6]));
 await load({ ...eyesLevel, ext: { view: { preset: 'first' } } }); await play(); await until(() => app.world.ctx.firstPerson?.active);
 await ev(() => { const w = app.world, d = w.entities.find((e) => e.part?.id === 'a'); w.player.teleport(d.world(0, 0.2, 3.2), d.yaw + Math.PI); w.ctx.firstPerson.yaw = d.yaw + Math.PI; });
-await sleep(400); await K.down('w'); const eyes = await until(() => app.world.player.pos.x > 3, 6000); await K.up('w'); await sleep(300);
+await sleep(400); await K.down('w'); const eyes = await passage(await gameTime(), 1); await K.up('w'); await sleep(300);
 s = await ev(() => { const w = app.world, d = w.entities.find((e) => e.part?.id === 'b'), t = w.ctx.firstPerson.yaw - d.yaw; return { active: w.ctx.firstPerson.active, off: Math.abs(Math.atan2(Math.sin(t), Math.cos(t))) }; });
 ok(eyes && s.active && s.off < 0.1, 'in first person he looks away from the door he came out of', s); await shot('3_first_person');
 await stop(); await load(eyesLevel); await play();
-await walkIn('shut', () => false, 2000); s = await ev(() => { const d = app.world.entities.find((e) => e.part?.id === 'shut'), p = app.world.player.pos; return p.z - d.pos.z; });
-ok(s > 0.2 && s < 1.5, 'a door that leads nowhere is shut and solid', s); await stop();
+const pushed = await walkIn('shut', 0); s = await ev(() => { const d = app.world.entities.find((e) => e.part?.id === 'shut'), p = app.world.player.pos; return p.z - d.pos.z; });
+ok(pushed && s > 0.2 && s < 1.5, 'a door that leads nowhere is shut and solid', s); await stop();
 
 console.log('every kind of piece, to one of its own kind');
 const kinds = opt('skip', '') === 'kinds' ? [] : defs.map((d) => d.id).filter((id) => id !== 'gateway_signal');
@@ -69,10 +91,17 @@ for (const type of kinds) {
   const prop = await ev((t) => app.editor.def(t).doorway.prop || 'target', type), z = 5;
   await load(level('Kinds', P('a', type, [-6, 1, z], { [prop]: '@here', entrance: '@b' }, 180), P('b', type, [6, 1, z], { [prop]: '@here', entrance: '@a' }, 180))); await play();
   let went;
-  if (type === 'warp_tube' || type === 'teleporter') { await ev(() => { const d = app.world.entities.find((e) => e.part?.id === 'a'); d.armed = true; app.world.player.teleport(d.world(0, 1.7, 0)); }); if (type === 'warp_tube') { await sleep(500); await K.down('ShiftLeft'); } went = await until(() => app.world.player.pos.x > 3, 6000); await K.up('ShiftLeft'); }
-  else if (type === 'gateway_stand') { await ev(() => { const d = app.world.entities.find((e) => e.part?.id === 'a'); app.world.player.teleport(d.world(0, 0.3, 0)); }); went = await until(() => app.world.player.pos.x > 3, 6000); }
-  else went = await walkIn('a', () => app.world.player.pos.x > 3);
-  await sleep(1500); s = await at(); ok(went && s[0] > 3 && s[1] > 0.5, `${type}: through, and he stays there`, s); await stop();
+  if (type === 'warp_tube' || type === 'teleporter') { const start = await ev(() => { const d = app.world.entities.find((e) => e.part?.id === 'a'); d.armed = true; app.world.player.teleport(d.world(0, 1.7, 0)); return app.world.ctx.time; }); if (type === 'warp_tube') { await sleep(500); await K.down('ShiftLeft'); } went = await passage(start, 1); await K.up('ShiftLeft'); }
+  else if (type === 'gateway_stand') {
+    const start = await ev(() => {
+      const w = app.world, d = w.entities.find((e) => e.part?.id === 'a');
+      w.player.teleport(d.world(0, 0.3, 0));
+      return w.ctx.time;
+    });
+    went = await passage(start, 1);
+  }
+  else went = await walkIn('a', 1);
+  const stayed = await advance(1.5); s = await at(); ok(went && stayed && s[0] > 3 && s[1] > 0.5, `${type}: through, and he stays there`, s); await stop();
 }
 
 console.log('another area');
