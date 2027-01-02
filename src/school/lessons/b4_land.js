@@ -67,7 +67,7 @@ export default [
     finish: { say: 'Water is a shape like any other: any outline, any height, floating, moving, rising and falling.' },
     steps: [
       { say: 'Press [U] for the **Water** tool; **Pool** ([1]) is on.', target: { tool: 'water' }, done: (ed) => ed.tool === 'water', demo: async (ed) => ed.setTool('water') },
-      { say: 'Click an outline on the ground, press [Enter], drag the depth down and click: a lake.', done: (ed) => ofType(ed, (p) => p.type === 'water_poly' || p.type === 'water').length > 0,
+      { say: 'Click an outline on the ground, press [Enter], drag the depth down and click: a lake.', done: (ed) => [...ofType(ed, 'water_poly'), ...ofType(ed, 'water')].length > 0,
         demo: async (ed) => { place(ed, 'water_poly', [-6, 1, 2], { props: { preset: 'custom', poly: [[-3, -3], [3, -3], [4, 2], [-3, 3]], depth: 3 } }); } },
       { say: 'Pick **Blob** ([4]) and click above the ground: a ball of water floating in the air.', sub: 'Inside a blob the hero swims in every direction.',
         done: (ed) => ofType(ed, 'water_blob').length > 0, demo: async (ed) => { setToolMode(ed, 'water', 'blob'); place(ed, 'water_blob', [5, 4, 4]); } },

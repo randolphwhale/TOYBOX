@@ -38,6 +38,11 @@ function waves() {
 const srgb = (h) => new THREE.Color(h), V4 = () => new THREE.Vector4();
 // shallow, middle, deep
 export const TONES = { water: [0x8fe0e4, 0x44acdd, 0x2a78c2] };
+// the shallow, middle and deep colour of water with a tint of the maker's own: as far from each other as those of plain water are
+export function tonesOf(tint) {
+  const t = new THREE.Color(tint), h = {}, at = (l, s, turn) => { t.getHSL(h, THREE.SRGBColorSpace); return new THREE.Color().setHSL((h.h + turn + 1) % 1, Math.min(1, h.s * s), Math.max(0, Math.min(1, l(h.l))), THREE.SRGBColorSpace).getHex(THREE.SRGBColorSpace); };
+  return [at((l) => l + (1 - l) * 0.36, 0.9, -0.03), t.getHex(THREE.SRGBColorSpace), at((l) => l * 0.72, 1, 0.02)];
+}
 const RINGS = 6; // how many rings the water remembers
 export const LOOK = { sky: { value: srgb(0xc9f1ff) }, top: { value: srgb(0x2f7fe0) }, low: { value: srgb(0xc6ecff) }, grab: { value: null }, depth: { value: null }, grabOn: { value: 0 }, light: { value: 1 }, view: { value: new THREE.Vector4(0, 0, 1, 1) },
   exit: { value: null }, exitOn: { value: 0 }, lens: { value: new THREE.Vector4(1, 1, 0, 0) }, hero: { value: new THREE.Vector4(0, -1e5, 0, 1) }, heroUp: { value: new THREE.Vector3(0, 1, 0) }, rings: { value: Array.from({ length: RINGS }, () => new THREE.Vector4(0, 0, 0, -1e4)) }, power: { value: new Array(RINGS).fill(0) } };
@@ -214,7 +219,7 @@ function surface(kind, U, back) {
         gl_FragColor.rgb = mix(gl_FragColor.rgb, max(mir, 0.0), mirA); gl_FragColor.a = 1.0 - (1.0 - gl_FragColor.a) * (1.0 - mirA);
         if (failed(mir)) mir = uTop; if (failed(gl_FragColor.rgb) || max(gl_FragColor.r, max(gl_FragColor.g, gl_FragColor.b)) > 1e3) gl_FragColor = vec4(uMid * 0.5, 0.5);`);
   };
-  mat.customProgramCacheKey = () => 'tbSea5' + kind + (back ? 'b' : ''); mat.userData.water = { kind, uniforms: U }; mat.userData.noBatch = true; return mat;
+  mat.customProgramCacheKey = () => 'tbSea5' + kind + (back ? 'b' : ''); mat.userData.water = { kind, uniforms: U }; mat.userData.noBatch = mat.userData.ownColours = true; return mat;
 }
 // how far away the far side of the body is, for beforeFrame()
 function exitMaterial(kind, U) {

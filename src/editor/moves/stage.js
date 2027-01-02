@@ -27,8 +27,8 @@ const SETS = {
   wall: () => [slab(0, 16, 10, 60), slab(0, 9.4, 8, 3, 9, 9)],
   ledge: () => [slab(0, 6, 10, 26), slab(0, 9, 8, 6, 3.3, 3.3)],
   climb: () => [slab(0, 6, 10, 26), slab(0, 8.4, 8, 4, 5, 5), P('ladder', [0, 0, 6.1], [1, 5 / 4, 1])],
-  pool: () => [slab(0, -7, 14, 14, 0, 3), P('water', [0, -4.2, 11.8], [3.5, 4, 5.9]), slab(0, 12, 14, 24, -4.2, 1), slab(0, 27, 14, 8, 0, 3)],
-  brink: () => [slab(0, -3, 14, 14, 0, 3), P('water', [0, -2, 6.5], [2.5, 5, 2.5]), slab(0, 14, 14, 20, -5, 1)], // water that reaches out over a drop
+  pool: () => [slab(0, -7, 14, 14, 0, 3), P('water_block', [0, -4.2, 11.8], [3.5, 4, 5.9]), slab(0, 12, 14, 24, -4.2, 1), slab(0, 27, 14, 8, 0, 3)],
+  brink: () => [slab(0, -3, 14, 14, 0, 3), P('water_block', [0, -2, 6.5], [2.5, 5, 2.5]), slab(0, 14, 14, 20, -5, 1)], // water that reaches out over a drop
 };
 
 const KEYS = ['jump', 'crouch', 'action', 'dive', 'respawn', 'attack', 'spin', 'run', 'aim', 'cast', 'swap', 'drop', 'whistle', 'tiptoe'];
