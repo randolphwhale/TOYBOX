@@ -49,7 +49,7 @@ async function film(o) {
       down = want;
       const k = p.mounted;
       if(f===70)k.onHit({kind:'spin'});
-      if(f===140)k.onHit({kind:'explosion'});
+      if(f===162)k.onHit({kind:'explosion'});
       if(f===220){k.kb.onTrick();k.heroTrick.dur=.72;}
       step();
     }
@@ -72,12 +72,12 @@ async function film(o) {
       eye.lookAt(at); eye.updateMatrixWorld();
       r.render(scene, eye);
       const pixels=()=>{const gl=r.getContext(),a=new Uint8Array(W*H*4);gl.readPixels(0,0,W,H,gl.RGBA,gl.UNSIGNED_BYTE,a);return a};
-      const a=pixels(), shoes=p.model.wearParts.shoes;
+      const shown=pixels(), shoes=p.model.wearParts.shoes;
       for(const b of shoes)b.visible=false;
       r.render(scene,eye);const other=pixels();
       for(const b of shoes)b.visible=true;
       r.render(scene,eye);
-      let n=0;for(let i=0;i<a.length;i+=4)if(Math.abs(a[i]-other[i])+Math.abs(a[i+1]-other[i+1])+Math.abs(a[i+2]-other[i+2])>18)n++;
+      let n=0;for(let i=0;i<shown.length;i+=4)if(Math.abs(shown[i]-other[i])+Math.abs(shown[i+1]-other[i+1])+Math.abs(shown[i+2]-other[i+2])>18)n++;
       if(n)window.changes.push([f,v,n]);
       const X = o.clip ? 0 : c * W; g.drawImage(r.domElement, X, j * (H + 14) + 14);
       if (o.clip) return; g.fillStyle = '#fff'; g.fillText(`${v} f${f} ${q.state} ${(q.stateTime || 0).toFixed(2)}`, c * W + 4, j * (H + 14) + 11);
@@ -92,4 +92,5 @@ async function film(o) {
 }
 window.lab = { film, P };
 document.title = 'ready';
+
 
