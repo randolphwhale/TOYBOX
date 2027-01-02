@@ -1,0 +1,41 @@
+name: Verify instruments-stage-19077cb
+on:
+  push:
+    branches: ['checks/instruments-stage-19077cb']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - name: Regenerate and compare the manifests
+        run: |
+          node dev/build/manifest.mjs
+          git diff --stat -- src/franchises
+          git diff --exit-code --quiet -- src/franchises
+      - name: Build and prepare the browser on GitHub
+        run: |
+          PUPPETEER_SKIP_DOWNLOAD=1 npm i --no-save puppeteer@24.43.1 playwright@1.63.0
+          npx playwright install --with-deps chromium
+          echo "PUPPETEER_EXECUTABLE_PATH=$(node -p "require('playwright').chromium.executablePath()")" >> "$GITHUB_ENV"
+          npx vite build --outDir /tmp/qa/dist
+      - name: Check the pieces
+        env: { QA_DIST: /tmp/qa/dist }
+        run: |
+          export NODE_PATH="$PWD/node_modules"
+          rc=0
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          const f='dev/qa/successor/musicVoices.test.mjs', src=fs.readFileSync(f,'utf8');
+          fs.writeFileSync(f,src.replace('close = app.close; }','close = app.close;\n'+"  // Use a small, fixed level during offline instrument measurements, independent of the opening scene.\n  await page.evaluate(() => window.app.store.load({\n    version: 1, name: 'Instruments', settings: { sky: 'day' },\n    parts: [{ id: 'g', type: 'terrain_block', pos: [0, -1, 0], rot: 0, yaw: 0, scale: [6, 1, 6], props: {} },\n    { id: 's', type: 'start', pos: [0, 0.1, 0], rot: 0, yaw: 0, scale: [1, 1, 1], props: {} }],\n  }));"+'\n}'));
+          JS
+          node dev/qa/successor/musicVoices.test.mjs || rc=1
+          exit "$rc"
