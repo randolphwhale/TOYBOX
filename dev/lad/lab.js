@@ -48,8 +48,8 @@ async function film(o) {
       for (const k of want) if (!down.has(k)) k.startsWith('Mouse') ? inp.simulateMouse(+k[5], true) : inp.simulateKey(k, true);
       down = want;
       const k = p.mounted;
-      if(f===70)k.onHit({kind:'spin'});
-      if(f===162)k.onHit({kind:'explosion'});
+      if(f===70){k.kb.invulnT=0;if(!k.onHit({kind:'spin'}))throw Error('spin');}
+      if(f===162){k.kb.invulnT=0;if(!k.onHit({kind:'explosion'}))throw Error('tumble');}
       if(f===220){k.kb.onTrick();k.heroTrick.dur=.72;}
       step();
     }
@@ -61,11 +61,11 @@ async function film(o) {
   const from = o.from ?? 0, log = [], clip = [];
   while (f < from) frame();
   for (let c = 0; c < count; c++) {
-    const q = st || p, s = q.scale || 1;
+    if(f===264){p.dismount(true);step();} const q = st || p, s = q.scale || 1;
     const at = o.at ? new V(...o.at) : p.model.root.position.clone().add(new V(0, (o.eyeY ?? 0.95) * s, 0));
     const a = o.camYaw ?? p.model.root.rotation.y;
     env.update?.(1 / 60, p.pos);
-    p.model.root.updateMatrixWorld(true);
+    p.model.root.updateMatrixWorld(true); if(!o.old && !p.model.boots.every(b=>b.visible===(f===224||f===264)))throw Error("boot visibility "+f);
     views.forEach((v, j) => {
       const [x, y, z] = Array.isArray(v) ? v : VIEWS[v], d = (o.dist || 1) * s;
       eye.position.set(at.x + (x * Math.cos(a) + z * Math.sin(a)) * d, at.y + y * d, at.z + (-x * Math.sin(a) + z * Math.cos(a)) * d);
@@ -92,5 +92,6 @@ async function film(o) {
 }
 window.lab = { film, P };
 document.title = 'ready';
+
 
 
