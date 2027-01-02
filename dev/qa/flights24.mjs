@@ -4,8 +4,8 @@ import assert from 'node:assert/strict';
 const {registry}=await engine();await registry.ensureAll();
 const part=(type,pos,scale=[1,1,1],props={})=>({id:type+pos.join('_'),type,pos,scale,props,yaw:0,rot:0});
 const shell=[part('block',[0,-1,0],[6,1,6]),part('block',[0,10,0],[6,1,6]),...[-6.5,6.5].flatMap(x=>[part('block',[x,0,0],[.5,10,6]),part('block',[0,0,x],[6,10,.5])])];
-async function play(parts,ext={}){
- const w=await makeWorld({name:'Gravity',version:1,ext,settings:{killY:-35},parts});
+async function play(parts,ext={},legacy=false){
+ const w=await makeWorld({name:'Gravity',version:1,ext,settings:{killY:-35,...(legacy?{pieces:{v:99,from:'legacy'}}:{})},parts});
  const i=stubInput();setInput(w,i);
  return {w,i,p:w.player,tick:n=>{while(n-->0)w.update(1/60)}};
 }
@@ -94,12 +94,13 @@ for(const fromPlayer of [true,false]){
  assert.ok(!wavePose(p,wave,{pos:new V(0,-8,0)}).hits);
  console.log('equatorial shockwave and jump clearance OK');w.dispose()
 }
-for(const type of ['kart_racer','travel_trotter','travel_bounder','kart']){
- const {w,p,tick,i}=await play([part('start',[0,8.1,0]),globe(0,8),part(type,[0,8.08,0])]);
+for(const type of ['kart_racer','travel_trotter','travel_bounder','kart'])for(const legacy of (type==='travel_bounder'?[false,true]:[false])){
+ const hops=type==='travel_bounder'&&!legacy;
+ const {w,p,tick,i}=await play([part('start',[0,8.1,0]),globe(0,8),part(type,[0,8.08,0])],{},legacy);
  const ride=w.entities.find(a=>a.part?.type===type);p.mount(ride);tick(6);i.move.z=1;
  let min=100,max=0,south=100;
  for(let j=0;j<400;j++){
   tick(1);min=Math.min(min,ride.pos.length());max=Math.max(max,ride.pos.length());south=Math.min(south,ride.pos.y)
  }
- min>7.98&&max<8.02&&south<-7.9&&p.mounted===ride||assert.fail(type);console.log('ride',type,min,max,south,p.mounted===ride);w.dispose()
+ min>7.98&&max<(hops?9.05:8.02)&&south<-7.9&&p.mounted===ride||assert.fail(type);console.log('ride',type,min,max,south,p.mounted===ride);w.dispose()
 }

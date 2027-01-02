@@ -3,8 +3,11 @@
 //
 // A shape: { core(v, out) -> nearest point of the inner copy to v, rad(v, c) -> distance from there to the surface in v's
 // direction, r: the usual radius, reachUp: the piece's height, foot: cut off flat at the ground }. Points are metres, unturned, from the bottom centre.
+// at: [x, z] of the middle of its box, for ground that does not lie round where its piece stands (Path Land)
 import {Vector3 as V} from 'three';
-import {BENDS,bentShape,lipped} from './bends.js';
+import {BENDS,bentShape,lipped,pipeSet} from './bends.js';
+import {drawnShape} from './outlineShape.js';
+import {GROUNDS,groundColumn,groundSet,groundShape} from './groundShapes.js';
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
 const NUDGE=1e-3;
@@ -99,9 +102,13 @@ function acorn([w]){
 // size = the piece's real size in metres. planet:false gives the same solid with small, ordinary edges.
 // planet: true for one made into a planet, false for the piece as ordinary land, 'sharp' for the pull round a piece that has kept its
 // own edges: it turns there almost as sharply as the ground does, so that he never leans on a flat face
+// 'ride': for a loop that is no planet, whose pull holds him to the inside of its lane and nowhere else
 // props: the piece's own, for a bent planet, whose earth lies a little deeper than its grass.
-export function planetShape(kind,size,{edge=0,planet=true,props=null}={}){
- if(BENDS.includes(kind)){const s=bentShape(kind,size,planet);return props?.planet&&planet===true?lipped(s,props):s}
+// thick: how thick a bent strip is (metres), 0 for the usual. set: the props that say how a pipe opens, when they are not in `props`.
+export function planetShape(kind,size,{edge=0,planet=true,props=null,thick=+props?.thickness||0,set=props}={}){
+ if(BENDS.includes(kind)){const s=bentShape(kind,size,planet,thick,kind==='pipe'?pipeSet(set):null);return props?.planet&&planet===true||props&&planet==='ride'?lipped(s,props):s}
+ if(kind==='drawn')return drawnShape(size,planet,set||{});
+ if(GROUNDS.includes(kind))return groundShape(kind,size,planet,groundSet(set));
  switch(kind){
   case 'block':return Math.min(...size)>=.5?block(size,planet?edge||(planet==='sharp'?Math.min(.6,Math.min(...size)*.2):0):Math.min(.1,Math.min(...size)*.1)):null;
   case 'ball':return ball(size);
@@ -127,6 +134,7 @@ export function shapeContact(s,v){
 // Height of the surface above and below, as parts of the piece's height, for the ordinary (upright) colliders.
 export function columnOf(s,x,z){
  const h=s.size[1],v=new V(x,0,z);
+ if(GROUNDS.includes(s.kind)){const c=s.column?s.column(x,z):groundColumn(s,x,z);return c&&[c[0]/h,c[1]/h]}
  let mid=h/2,best=Infinity;
  for(let i=1;i<24;i++){v.y=h*i/24;const g=shapeGap(s,v);if(g<best){best=g;mid=v.y}}
  if(s.foot){v.y=1e-4;if(shapeGap(s,v)>0)return null;mid=1e-4} // thin at its rim: measure up from the ground
@@ -163,12 +171,12 @@ export function onSkin(s,dip=null){
 // turned gravity. Every step along the line is as long as the way to the surface, so none is stepped over.
 // -> (p, v, out): fills out with [in, out, in, out, ...] as parts of v, in order, and returns how many stretches there are.
 export function throughShape(s){
- const at=new V(),mid=new V(0,s.size[1]/2,0),R=Math.hypot(...s.size)/2+.1,sure=s.kind==='acorn'?.7:1; // (an acorn's radius varies: no telling exactly how far)
+ const at=new V(),mid=new V(s.at?.[0]||0,s.size[1]/2,s.at?.[1]||0),R=Math.hypot(...s.size)/2+.1,sure=s.kind==='acorn'?.7:1; // (an acorn's radius varies: no telling exactly how far)
  const cut=s.foot?v=>Math.max(shapeGap(s,v),-v.y):v=>shapeGap(s,v);
  return (px,py,pz,vx,vy,vz,out)=>{
   const len=Math.hypot(vx,vy,vz);if(!(len>1e-9))return 0;const x=vx/len,y=vy/len,z=vz/len;
   const b=(px-mid.x)*x+(py-mid.y)*y+(pz-mid.z)*z,c=(px-mid.x)**2+(py-mid.y)**2+(pz-mid.z)**2-R*R,h=b*b-c;if(h<=0)return 0;
-  const end=-b+Math.sqrt(h),gap=t=>cut(at.set(px+x*t,py+y*t,pz+z*t));let t=-b-Math.sqrt(h),n=0,inside=false;
+  const end=-b+Math.sqrt(h),gap=t=>{at.set(px+x*t,py+y*t,pz+z*t);return s.about?.(at)||cut(at)};let t=-b-Math.sqrt(h),n=0,inside=false;
   for(let i=0;i<400&&t<end;i++){
    const g=gap(t);
    if(inside?g>=0:g<=0){inside=!inside;if(inside)out[n*2]=t/len;else out[n++*2+1]=t/len;t+=.002;continue}

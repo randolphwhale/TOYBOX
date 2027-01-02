@@ -3,6 +3,7 @@ const scalableMechanisms=new Set(scalable22);
 import {terrainRuns} from './terrainRuns.js';
 import {installSizes} from './sizes.js';
 import {planetOptions,plainGravity} from './planetOptions.js';
+import {kartOnlySetting} from './kartOnlySetting.js';
 import directClockActors from './clockActors.json' with {type:'json'};
 const clockActors=new Set(directClockActors);
 import buildings from './scaleArchitecture.json' with {type:'json'};
@@ -64,7 +65,8 @@ export function makerOptions(d){
   more.launchSpeed={...number('Bounce speed',18,4,32,.5,'Upward launch speed when landing on a spring surface.'),showIf:p=>p.props?.footing==='spring'};
   more.beltSpeed={...number('Belt speed',6,-24,24,.5,'Moves along the local forward axis. Use a negative speed for reverse.'),showIf:p=>p.props?.footing==='moving belt'};
   more.passage=select('Passage',['original','one way',{value:'scenery',label:'False (walk through)'}],'One way supports landings from above. False looks solid but lets the player walk through, and never reveals itself. For false terrain that reveals the path, use Terrain collision under Appearance.');
-  more.kartGrip=select('Kart surface',['automatic','tarmac','grass','sand','mud','ice','tar','rubber'],'Free driving only. Authored racetracks use their own surfaces.');
+  // What a kart drives on follows from what the piece is, so this is no choice any more (w, 25 December 2026). Levels that chose one keep it
+  more.kartGrip={...select('Kart surface',['automatic','tarmac','grass','sand','mud','ice','tar','rubber'],'Free driving only. Authored racetracks use their own surfaces.'),hidden:true};
  }
  if((enemy||mechanics)&&!d.id.startsWith('gravity_')&&!d.noTempo){
   more.playRate=number(enemy?'Enemy tempo ×':'Mechanism tempo ×',1,.25,2,.05,'Changes the local update clock. Music, signals and level timers keep their normal time.');
@@ -97,6 +99,7 @@ export function makerOptions(d){
    wrapReach:number('Field reach (m)',8,1,100,.5,'How far from the solid surface the field can catch a jump or a passing actor.'),
    wrapPull:number('Surface pull ×',1,.25,3,.05,'More pull brings jumps back to the surface sooner. One keeps normal gravity strength.'),
    wrapEnemies:{type:'bool',label:'Turn enemies too',default:false,tip:'Let enemies walk around this surface. Match this setting across a gravity island.'},
+   wrapKartOnly:{...kartOnlySetting,tip:kartOnlySetting.tip+' Match this setting across a gravity island.'},
    wrapShots:number('Shot curvature',1,0,3,.1,'Bend shots toward the surface. Zero sends shots straight across the field.'),
    wrapPriority:number('Field priority',0,-20,20,1,'Where fields overlap, the higher priority wins.'),
    wrapEnable:{type:'channel',label:'Activate while ON',default:'',tip:'Leave blank for constant pull, or power this field with a channel.'},

@@ -43,6 +43,8 @@ import {
   SURFACES, SURF, FLAG, xsParams, xsAt, easeAt, pieceGeom, isTrackPiece, isGridPiece, kartZoneOf, DECK_Y,
 } from '../../../parts/kit_kart_track.js';
 import { ribbonSpec, RIBBON_PROFILES } from '../../../terrain/ribbon.js';
+import { pointOn } from '../../../terrain/road.js';
+import { ROAD, layAll } from '../../../terrain/roads.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
@@ -87,11 +89,24 @@ function ribbonSeg(part) {
     edgeL: edge, edgeR: edge, vergeL: 2, vergeR: 2, name: 'ribbon', role: 'main', closed: !!pp.closed, minSpeed: 9, skimSpeed: 0, current: 0, gateBit: -1, aiSpeed: 1, wallH: 1 };
 }
 
+// A Road that runs free (parts/road.js) -> a segment in world metres, with its line, so that the surface a kart feels is the one that is drawn:
+// junctions and all. A carpet is none: there a kart drives on the land itself, and World._roads.kindAt says what it is covered with
+function roadSeg(line, e, part) {
+  const A = line.at, n = A.length, kg = new Float32Array(n), kn = new Float32Array(n), flags = new Uint16Array(n), rail = part.props?.rails === true;
+  A.forEach((q, i) => { const a = Math.max(0, i - 3), b = Math.min(n - 1, i + 3), ds = A[b].s - A[a].s; if (ds > 1e-3) { const d = mul(sub(A[b].t, A[a].t), 1 / ds); kg[i] = dot(d, q.l); kn[i] = dot(d, q.u); } if (q.u[1] < 0.57) flags[i] |= FLAG.STICK | FLAG.NORESPAWN; if (q.empty) flags[i] |= FLAG.NORESPAWN; });
+  // Where it stands on end, and a little before and after, a road holds the kart that drives on it: at any speed, standing still and backwards
+  const HOLD = 8, steep = A.filter((q) => q.u[1] < 0.62).map((q) => q.s), hold = new Float32Array(n); if (steep.length) A.forEach((q, i) => { let d = Infinity; for (const s of steep) { let x = Math.abs(s - q.s); if (line.closed) x = Math.min(x, line.long - x); if (x < d) d = x; } const x = clamp(1 - (d - 2) / HOLD, 0, 1); hold[i] = x * x * (3 - 2 * x); });
+  const seg = { hold: steep.length ? hold : null, P: A.map((q) => q.p), T: A.map((q) => q.t), U: A.map((q) => q.u), L: A.map((q) => q.l), W: A.map((q) => q.h * 2), S: A.map((q) => q.s), n, len: line.long, flags, surf: new Uint8Array(n).fill(SURF[line.look] ?? 0), kg, kn, prof: { kind: 'flat' }, edgeL: rail ? 'rail' : 'open', edgeR: rail ? 'rail' : 'open', vergeL: 0, vergeR: 0,
+    name: part.props?.name || 'road', role: 'main', closed: line.closed, minSpeed: 9, skimSpeed: 0, current: 0, gateBit: -1, aiSpeed: 1, wallH: 1, road: line, owner: e, part, partType: part.type, k: 0, scale: 1, next: [], prev: [], patches: [], gapNext: [], moving: false, _xp: null };
+  seg.local = seg; seg.pose = [e.pos?.x ?? 0, e.pos?.y ?? 0, e.pos?.z ?? 0, e.yaw ?? 0]; return seg;
+}
+
 // ------------------------------------------------------------------ Track
 export class Track {
   constructor(ctx, o = {}) { this.ctx = ctx; this.o = o; this.segs = []; this.zones = []; this._dirty = true; this.version = 0; this.route = []; this.length = 0; this.closed = false; this.startD = 0; this.aiHints = []; this.sectors = []; this._lap = 0; }
   dirty() { this._dirty = true; }
-  ensure() { if (this._dirty) this.rebuild(); this._refreshMoving(); return this; }
+  _net() { return (this.ctx?.worldRef || this.ctx?.world?.worldRef)?._roads || null; }
+  ensure() { const v = this._net()?.version ?? 0; if (this._dirty || v !== (this._laid ?? v)) this.rebuild(); this._laid = v; this._refreshMoving(); return this; }
   _entities() {
     if (this.o.entities) return this.o.entities;
     const w = this.ctx?.worldRef || this.ctx?.world?.worldRef; const list = w?.entities || this.ctx?.entities || [];
@@ -99,7 +114,7 @@ export class Track {
   }
   rebuild() {
     this._dirty = false; this.version++;
-    const segs = [], zones = [], waters = [];
+    const segs = [], zones = [], waters = [], roads = [];
     for (const e of this._entities()) {
       const part = e?.part; if (!part || e.alive === false) continue;
       if (isTrackPiece(part.type)) {
@@ -110,8 +125,10 @@ export class Track {
       } else if (part.type === 'terrain_ribbon') {
         const ls = ribbonSeg(part); if (ls) segs.push(this._wseg(ls, e, part, 0, true));
       }
+      if (part.type === ROAD && !e.inactive) roads.push(e);
       const z = kartZoneOf(part, e.def); if (z) zones.push({ ...z, entity: e, part, type: part.type });
     }
+    if (roads.length) { const net = this._net(), laid = this.o.entities || !net ? layAll(roads.map((e) => e.part)) : net.roads; for (const r of laid) { const e = roads.find((q) => q.part === r.part); if (e && !r.line.carpet && !r.part.props?.$motion) segs.push(roadSeg(r.line, e, r.part)); } } // (one that moves carries karts as any platform does)
     segs.forEach((s, i) => { s.id = i; });
     this.segs = segs; this.zones = zones; this.waters = waters;
     this._index(); this._link(); this._route(); this._patches(); this._markers();
@@ -212,8 +229,11 @@ export class Track {
     const k = t < 0.5 ? i : j; out.flags = seg.flags[k]; out.surf = seg.surf[k]; out.i = k; out.t = t; out.seg = seg;
     return out;
   }
+  // how firmly a road holds a kart there, 0..1. Nobody in it: not at all
+  holdAt(seg, s, kart) { if (!seg.hold || kart && kart.ridden === false && !kart.ai && !kart.driver) return 0; const [i, t] = this._idx(seg, clamp(s, 0, seg.len)); return seg.hold[i] + (seg.hold[Math.min(seg.n - 1, i + 1)] - seg.hold[i]) * t; }
   surfacePoint(segId, s, u, h = 0, out = {}) {
     const seg = typeof segId === 'object' ? segId : this.segs[segId]; const f = this.frame(seg, s, out._f || (out._f = {}));
+    if (seg.road) { const q = pointOn(seg.road, clamp(s, 0, seg.len), u, out._r || (out._r = {})), up = dot(sub(q.p, f.P), f.U); out.pos = add(q.p, mul(q.n, h)); out.n = q.n; out.eU = norm(sub(f.L, mul(q.n, dot(f.L, q.n)))); out.T = f.T; out.l = u; out.y = up; out.dl = 1; out.dy = 0; out.k = 0; out.f = f; out.over = q.over; out.xp = this.xp(seg, f.i); return out; }
     const x = this.xp(seg, f.i, clamp(s, 0, seg.len)); const q = xsAt(x, u, out._q || (out._q = {}));
     const n = norm(sub(mul(f.U, q.dl), mul(f.L, q.dy))); const eU = norm(add(mul(f.L, q.dl), mul(f.U, q.dy)));
     out.pos = add(add(f.P, add(mul(f.L, q.l), mul(f.U, q.y))), mul(n, h)); out.n = n; out.eU = eU; out.T = f.T; out.l = q.l; out.y = q.y; out.dl = q.dl; out.dy = q.dy; out.k = q.k; out.f = f; out.xp = x;
@@ -231,6 +251,8 @@ export class Track {
     return -1;
   }
   patchAt(segId, s, u) { const seg = this.segs[segId]; for (const p of seg?.patches || []) if (s >= p.s0 && s <= p.s1 && u >= p.u0 && u <= p.u1) return p; return null; }
+  // what stands at a road's side there: nothing where another road runs into it
+  edgeAt(seg, s, side) { const kind = side > 0 ? seg.edgeL : seg.edgeR; if (!seg.road || kind === 'open') return kind; const q = pointOn(seg.road, s, side * (this.frame(seg, s, {}).W / 2 + 0.4)); return q.over ? 'open' : kind; }
   // usable lateral range on the left (+) and right (-) side, with the edge kind there
   edgeRange(seg, i) {
     const h = seg.W[i] / 2;

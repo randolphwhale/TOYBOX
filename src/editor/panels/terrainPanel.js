@@ -1,5 +1,5 @@
 // V2-06 Terrain + water tools: the Terrain tool (T), the Water tool (U, tools/waterBrush.js) and the "Terrain" panel.
-// Terrain tool sub-modes (editor_ux 3.2 / 5): 1 Draw land, 2 Sculpt, 3 Ribbon, 4 Push / pull. Press T (or pick the tool) and
+// Terrain tool sub-modes (editor_ux 3.2 / 5): 1 Draw land, 2 Sculpt, 3 Ribbon, 4 Push / pull, 5 Road. Press T (or pick the tool) and
 // then a digit within ~2 s to switch sub-mode; afterwards digits belong to the sub-mode (Sculpt: brushes 1-8, Ribbon:
 // profiles 1-9). Tab cycles sub-modes too.
 // The panel (right dock, opens with either tool) holds the sub-mode options, the Shapes shelf (shape x style, editor_ux 5.1:
@@ -18,11 +18,12 @@ import { drawLandMode } from '../tools/drawLand.js';
 import { sculptMode, makeSculptable } from '../tools/sculpt.js';
 import { ribbonMode } from '../tools/ribbon.js';
 import { extrudeMode } from '../tools/extrude.js';
+import { roadMode } from '../tools/road.js';
 import { waterTool } from '../tools/waterBrush.js';
 
 // (lazy: this module sits in an import cycle with Brushes.js and the tools, so nothing imported is touched at load time)
 let _modes = null;
-export function terrainModes() { return (_modes ||= [drawLandMode, sculptMode, ribbonMode, extrudeMode]); }
+export function terrainModes() { return (_modes ||= [drawLandMode, sculptMode, ribbonMode, extrudeMode, roadMode]); }
 const r3 = (v) => Math.round(v * 1000) / 1000;
 // chip colours for the 25 soil styles (approximate swatches of src/gfx/meshkit.js SOILS)
 export const STYLE_SWATCH = {
@@ -175,7 +176,7 @@ function render(ed) {
       kids.push(uiTip('Pick a style (it stays picked), then a shape, then click in the world. Any shape works in any style. Select built terrain and click a style to re-skin it.'));
     } else {
       const m = terrainModes().find((x) => x.id === tab); kids = m.panel(ed, rr) || [];
-      if (tab === 'land' || tab === 'ribbon') kids.unshift(uiSec('Style', h('div', { class: 'tbt-styles tbt-styles-sm' }, ALL_STYLES.map((s) => h('button', { class: 'tbt-style' + (s === stickyStyle(ed) ? ' on' : ''), style: { '--sw': STYLE_SWATCH[s] }, 'data-tip': styleName(s), onclick: () => { setStickyStyle(ed, s); if (ed.selectedParts().some((p) => stylable(ed, p))) restyleSelection(ed, s); render(ed); } }, h('i'))))));
+      if (tab === 'ribbon') kids.unshift(uiSec('Style', h('div', { class: 'tbt-styles tbt-styles-sm' }, ALL_STYLES.map((s) => h('button', { class: 'tbt-style' + (s === stickyStyle(ed) ? ' on' : ''), style: { '--sw': STYLE_SWATCH[s] }, 'data-tip': styleName(s), onclick: () => { setStickyStyle(ed, s); if (ed.selectedParts().some((p) => stylable(ed, p))) restyleSelection(ed, s); render(ed); } }, h('i'))))));
     }
   } catch (e) { console.warn('[terrain panel] render failed', e); kids = [uiTip('Something went wrong drawing this panel.')]; }
   el.append(...kids.filter(Boolean)); el.scrollTop = st; P.dirty = false;

@@ -142,10 +142,15 @@ try {
     await play(); assert.deepEqual(await ev(() => [app.world.ctx.sky.owns, Math.floor(app.world.ctx.clock.hours)]), [true, 20]); await stop();
     await ev(() => app.editor.ui.showSkySettings()); await sleep(400); await every('stop'); assert.equal(await option(), null); assert.equal((await settings()).time.start, 20);
   });
-  await test('in a game, mutators and the saved hero are the maker\u2019s to allow', async () => {
+  await test('mutators follow the maker and the hero belongs to this game', async () => {
     const inGame = async (opt) => { await ev((o) => { delete window.__tbGameBoard.currentGame().options.playerChanges; Object.assign(window.__tbGameBoard.currentGame().options, o); localStorage.setItem('toybox.hero.v1', JSON.stringify({ v: 1, hero: 'nova' })); window.__tbGameBoard.playFrom(Object.keys(window.__tbGameBoard.currentGame().levels)[0]); }, opt); await until(() => app.mode === 'play' && !!app.world && !!app.runner?.cur); await sleep(1200);
-      await ev(() => app.pauseGame()); await sleep(400); const r = await ev(() => [app.world.ctx.heroes.hero.id, seen('.pause button') && app.pause.rowsOf('extras').flat().includes(app.pause.mutBtn)]); if (!opt.playerChanges) await shot('pause'); await ev(() => app.resume()); await stop(); return r; };
-    assert.deepEqual(await inGame({}), ['lad', false]); assert.deepEqual(await inGame({ playerChanges: true }), ['nova', true]); await ev(() => localStorage.removeItem('toybox.hero.v1'));
+      await ev(() => app.pauseGame()); await sleep(400); const r = await ev(() => [app.world.ctx.heroes.hero.id, seen('.pause button') && app.pause.rowsOf('extras').flat().includes(app.pause.mutBtn)]); if (!opt.playerChanges) await shot('pause'); await ev(() => app.resume());
+      if (opt.playerChanges) assert.deepEqual(await ev(() => {
+        const ctx = app.world.ctx; ctx.heroes.swap('clover');
+        return [ctx.heroes.hero.id, ctx.save.data.heroLook.hero, JSON.parse(localStorage.getItem('toybox.hero.v1')).hero];
+      }), ['clover', 'clover', 'nova']);
+      await stop(); return r; };
+    assert.deepEqual(await inGame({}), ['lad', false]); assert.deepEqual(await inGame({ playerChanges: true }), ['lad', true]); await ev(() => localStorage.removeItem('toybox.hero.v1'));
   });
   await test('the game\u2019s own page has the list and the whole-game values', async () => {
     await ev(() => { window.__tbGameBoard.openGameBoard(app.editor); window.__tbGameBoard.openSheet('settings'); }); await sleep(900);

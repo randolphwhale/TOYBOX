@@ -1,6 +1,7 @@
 import {shellProbe} from './terrainGravity.js';
 import {planetShape} from './planetShapes.js';
 import {fieldShape,sensed} from './fieldShapes.js';
+import {RIDES} from './bends.js';
 import {Vector3 as V, Quaternion as Q, Curve} from 'three';
 export const tiles=['block','grass_block','sand_block','snow_block','ground_slab','terrain_block','ice_block'];
 export const isPlanetoid=t=>t==='gravity_planet'||t==='gravity_planetoid'; // the legacy planet and its remake
@@ -27,19 +28,23 @@ export class MoonPath extends Curve {
 export const planetSize=(def,part)=>{const k=part?.scale||[1,1,1],z=typeof def.sizeFor==='function'?def.sizeFor(part):def.size;return z.map((v,i)=>v*Math.abs(Array.isArray(k)?k[i]:k))};
 // Springs, belts, one-way and false versions of a piece are not plain solid land, so they never pull.
 export const canBePlanet=p=>!(p?.sectionCount>1)&&!['spring','moving belt'].includes(p?.footing)&&(!p?.passage||p.passage==='original')&&!p?.$look?.passage;
+// (a piece whose shape takes more than its size and settings has a planetShape of its own)
 export function planetOf(def,part){
  const p=part?.props;
- return def?.planetKind&&p?.planet&&canBePlanet(p)?planetShape(def.planetKind,planetSize(def,part),{edge:+p.planetEdge||0,props:p}):null;
+ return def?.planetKind&&p?.planet&&canBePlanet(p)?def.planetShape?def.planetShape(part,true):planetShape(def.planetKind,planetSize(def,part),{edge:+p.planetEdge||0,props:p}):null;
 }
 // A planet and a Gravity Shape turn enemies too unless the maker switches that off. Older moons only do it when it was switched on.
-export const turnsEnemies=(p,part)=>p?.enemies??(!!p?.planet||fieldPiece(part));
+export const turnsEnemies=(p,part)=>p?.enemies??(!!p?.planet||fieldPiece(part)||rides(part));
 // "Uncouple gravity fields": the pull is a Gravity Shape piece of its own now, and this one is a plain solid of the same shape
 export const uncoupled=part=>part?.props?.gravityUncoupled===true;
 export const fieldPiece=part=>part?.type==='gravity_shape';
+// A loop that is no planet, and still has the pull that carries him round it
+export const rides=part=>RIDES.has(part?.type)&&!part.props?.planet&&!uncoupled(part)&&canBePlanet(part.props);
+const rideOf=(def,part)=>rides(part)&&def?.planetKind?planetShape(def.planetKind,planetSize(def,part),{props:part.props||{},planet:'ride'}):null;
 // A planet or field of a kind the old game did not have
-export const newField=part=>fieldPiece(part)||!!part?.props?.planet||part?.type==='gravity_planetoid';
+export const newField=part=>fieldPiece(part)||rides(part)||!!part?.props?.planet||part?.type==='gravity_planetoid';
 export function surfaceMoon(e){
- return fieldPiece(e.part)||!!planetOf(e.def,e.part)&&!uncoupled(e.part)||e.part?.type==='gravity_ribbon'||(e.part?.props?.surfaceMoon&&!(e.part.props.sectionCount>1)&&tiles.includes(e.part.type));
+ return fieldPiece(e.part)||rides(e.part)&&!!e.def?.planetKind||!!planetOf(e.def,e.part)&&!uncoupled(e.part)||e.part?.type==='gravity_ribbon'||(e.part?.props?.surfaceMoon&&!(e.part.props.sectionCount>1)&&tiles.includes(e.part.type));
 }
 export function prepareSurfaces(fields){
  const groups=new Map();
@@ -52,7 +57,7 @@ export function prepareSurfaces(fields){
    s.curve=new MoonPath(p.path==='eight',p.lengthFactor);s.r=2*f.scale.x;
    s.points=s.curve.getPoints(80).map(v=>v.multiplyScalar(f.scale.x));continue;
   }
-  s.shape=fieldPiece(f.part)?fieldShape(f.part,planetSize(f.def,f.part)):planetOf(f.def,f.part);
+  s.shape=fieldPiece(f.part)?fieldShape(f.part,planetSize(f.def,f.part)):planetOf(f.def,f.part)||rideOf(f.def,f.part);
   // Tighter than this, a running step turns more than a few degrees: ease the frame round the edge
   if(s.shape){s.r=s.shape.r;s.tight=s.r<1.6;continue}
   const w=/^(ground_slab|terrain_block)$/.test(f.part.type)?8:2;

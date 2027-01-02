@@ -84,6 +84,7 @@ else {
   for (const d of defs) if (defMatches(d, toks) && !['start', 'goal_star'].includes(d.id)) {
     const sz = Array.isArray(d.size) ? d.size : [2, 2, 2], props = {};
     for (const k in d.props || {}) if (d.props[k]?.default !== undefined) props[k] = structuredClone(d.props[k].default);
+    if (d.id === 'bonus_star') props.$dies = 'back'; // a star saves progress when it is taken (play/rewind.js, save), unless it says this
     jobs.push([d.id, { version: 1, name: 'rw-' + d.id, settings: { killY: -60 }, ext: {}, parts: [P('block', 'floor', [0, -1, 0], {}, [80, 1, 80]), P('start', 's', [0, 0, 0]), P(d.id, 'it', [Math.max(5, sz[0] / 2 + 3), 0, 0], props), P('coin', 'c', [-4, 0, 0])] }]);
   }
 }

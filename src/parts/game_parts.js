@@ -9,7 +9,7 @@
 //   star_gate      bars across a path that drop once the save holds N stars (in a game) or N stars were collected (in a single level).
 import { fitLine } from '../gfx/signText.js';
 import * as THREE from 'three';
-import { Mech, num, str, bool } from './mech_util.js';
+import { Mech, num, str, bool, toLocal } from './mech_util.js';
 import { Collectible, toWorld, burst, sound } from '../gfx/partkit.js';
 import { box, sensorCyl } from '../collision/shapes.js';
 import { fitHubLabel, activeRunner, describeTarget, travelVia, goneThrough, snapshotCarry, ensureHub, targetOptions } from '../systems/hub.js';
@@ -124,8 +124,13 @@ class ProgressDoor extends Mech {
     super(part, ctx);
     this.target = str(part, 'target', '').trim(); this.entrance = str(part, 'entrance', '').trim();
     this.info = doorInfoFor(part, ctx);
-    if (this.info.game) { // rebuild with live save state (plaque, bars)
-      const fresh = progressDoorMesh(part, ctx.kit, this.info);
+    this.look(this.info.game);
+    this.armed = false; this.used = false; this.warnT = 0; this.promptR = 4.5; this.promptHeight = DH - .5;
+    this.hub = ensureHub(ctx); if (this.target) this.hub?.add(this);
+  }
+  look(rebuild) {
+    if (rebuild) { // with what the save says now (plaque, bars)
+      const fresh = progressDoorMesh(this.part, this.ctx.kit, this.info);
       for (const c of [...this.object3D.children]) this.object3D.remove(c);
       for (const c of [...fresh.children]) this.object3D.add(c);
     }
@@ -134,9 +139,16 @@ class ProgressDoor extends Mech {
     if (this.r.swirl) this.r.swirl.visible = !this.info.locked && this.info.ok !== false;
     if (this.r.swirl2) this.r.swirl2.visible = !this.info.locked && this.info.ok !== false;
     if (this.info.locked) this.setColEnabled(3, true); else this.setColEnabled(3, false);
-    if (this.r.plaque && !this.target && !str(part, 'label', '').trim()) this.r.plaque.visible = false; // a door for show says nothing
-    this.plY = this.r.plaque?.position.y ?? 0; this.armed = false; this.used = false; this.warnT = 0; this.promptR = 4.5; this.promptHeight = DH - .5;
-    this.hub = ensureHub(ctx); if (this.target) this.hub?.add(this);
+    if (this.r.plaque && !this.target && !str(this.part, 'label', '').trim()) this.r.plaque.visible = false; // a door for show says nothing
+    this.plY = this.r.plaque?.position.y ?? 0;
+  }
+  // a star taken in this very level may be the one that opens the door (or be gone again after a death)
+  check() {
+    const now = doorInfoFor(this.part, this.ctx), was = this.info;
+    if (['locked', 'cleared', 'line2', 'title'].every((k) => now[k] === was[k]) && (!this.r.bars || this.r.bars.parent === this.object3D)) return;
+    if (this._batched) { try { this.ctx.worldRef._batch.unbatch(this); } catch (e) { /* drawn by itself already */ } }
+    this.info = now; this.look(true);
+    if (was.locked && !now.locked) { this.sfx('unlock'); this.burst('sparkle', this.world(0, 1.6, 0.4), { count: 30, color: now.color }); }
   }
   arrived() { this.armed = false; }
   promptInfo() {
@@ -145,12 +157,14 @@ class ProgressDoor extends Mech {
   }
   step(dt, ctx) {
     if (!this.hub || this.hub.disposed) { this.hub = ensureHub(ctx); if (this.target) this.hub?.add(this); }
+    if (this.info.game && (this.checkT = (this.checkT || 0) + dt) > 0.4) { this.checkT = 0; this.check(); }
     const r = this.r;
     if (r.swirl?.visible) r.swirl.rotation.z -= dt * 1.5; if (r.swirl2?.visible) r.swirl2.rotation.z += dt * 2.4;
     if (r.plaque) r.plaque.position.y = this.plY + Math.sin(this.t * 1.6 + this.pos.x) * 0.08;
     if (this.warnT > 0) this.warnT -= dt;
     const l = this.playerLocal(); if (!l || this.used) return;
-    const inside = Math.abs(l.x) < DW / 2 - 0.25 && l.z < DD / 2 + 0.25 && l.z > -DD / 2 && l.y > -0.6 && l.y < this.promptHeight;
+    const ride = this.player.mounted, at = ride?.body && ride.pos ? toLocal(this, ride.pos) : l, reach = at === l ? 0 : (ride.body.radius || 0) * 0.35; // riding, his seat is behind the nose of what he rides
+    const inside = Math.abs(at.x) < DW / 2 - 0.25 && at.z < DD / 2 + 0.25 + reach && at.z > -DD / 2 && at.y > -0.6 && at.y < this.promptHeight;
     if (!inside) { if (this.t > 0.4) this.armed = true; return; }
     if (!this.armed || !this.target || this.player?.dead) return;
     if (this.info.locked || this.info.ok === false) {
@@ -199,7 +213,7 @@ class BonusStar extends Collectible {
     const p = toWorld(this, 0, 0.9, 0);
     burst(ctx, 'confetti', p, { count: 30 }); burst(ctx, 'sparkle', p, { count: 26, color: 0x7ad7ff }); burst(ctx, 'ring', p, { size: 2, color: 0x7ad7ff });
     sound(ctx, 'star', { pos: p });
-    try { if (!this.ghost) ctx.game?.addStar?.(); } catch (e) {}
+    try { if (!this.ghost) ctx.game?.addStar?.({ keep: this.part.props?.$dies !== 'back' }); } catch (e) {}
     try { ctx.game?.toast?.(this.ghost ? 'You already have this star' : (this.label || 'Star get!')); } catch (e) {}
     try { ctx.camera?.shake?.(0.08, 160); } catch (e) {}
   }
@@ -288,7 +302,10 @@ class AreaGateway extends Mech {
         const u=last.z/(last.z-v.z),y=last.y+(v.y-last.y)*u;
         if(Math.abs(last.x+(v.x-last.x)*u)>2||y<-.25||y>3)return;
       }else{
-        if(!inside||this.mode==='stand'&&!this.player.grounded){this.wait=0;return}
+        // A seated player is grounded even in midair. A Departure Pad needs the ride itself to land.
+        const ride=this.player.mounted;
+        const grounded=ride?.kb?.body?.grounded ?? ride?.body?.grounded ?? this.player.grounded;
+        if(!inside||this.mode==='stand'&&!grounded){this.wait=0;return}
         this.wait+=dt;
         if(this.wait<(p.delay??(this.mode==='stand'?.75:0)))return;
       }

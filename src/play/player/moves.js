@@ -188,7 +188,7 @@ export const MovesMixin = {
     this._rollT = 0; if (!boost && !hop) this._rolledDown = false;
     this.setState('roll'); this._diveHits.clear();
     this._audio('whoosh', { pitch: 0.8 + Math.min(0.5, this._rollN * 0.08), volume: 0.55 });
-    if (perfect) { this._burst('sparkle', _c.copy(this.pos).setY(this.pos.y + 0.4), { count: 10, speed: 3, color: 0xffe066 }); this._audio('coin', { pitch: 1 + Math.min(0.6, this._rollN * 0.1), volume: 0.35 }); }
+    if (perfect) { this._burst('sparkle', _c.copy(this.pos).setY(this.pos.y + 0.4), { count: 10, speed: 3, color: 0xffe066 }); }
     this._dust(boost ? 6 : 4, 2);
     this.model?.squash?.(0.85);
     this._move_('roll');

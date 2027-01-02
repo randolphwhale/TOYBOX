@@ -60,7 +60,9 @@ export const FightMixin = {
   // lands as soon as ever. Blows that answer another one (combos), the running punch, the slides and everything in the air come on the press.
   // True = he is winding up, and the buttons do nothing else.
   _windUp(kind, tap, at = 0) {
-    if (!this._heldA || this.suit || this._forcedLow || !this.moveEnabled(STRIKES[kind].move)) return false;
+    // A crouched tornado keeps the low hitbox through windup, whirl and release (SQUAT_STATES).
+    const lowTornado = kind === 'tornado' && (this.state === 'crouch' || this.state === 'crouchslide');
+    if (!this._heldA || this.suit || (this._forcedLow && !lowTornado) || !this.moveEnabled(STRIKES[kind].move)) return false;
     this._endPunch(); this._punchWait = this._spinWait = this._whirlWait = 0; this._spinQueued = this._punchLow = false;
     this.setState('windup'); this._charge = { kind, t: at, k: 0, tap }; this._combo = ''; return true;
   },

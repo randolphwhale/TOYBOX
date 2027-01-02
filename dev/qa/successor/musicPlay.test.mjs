@@ -1,12 +1,13 @@
 // The music in use, in the real app: in the Music Room every note is on time while the page is busy, a tapped note lands on the beat it
 // aims at, and adding a clip does not lose the place; in a level the music muffles under water and slows with the Zoom Boots, for the
 // theme, for a maker's song and for a speaker, and clears again. Recorded instruments are fetched when first wanted, and sound even then.
-//   node dev/qa/successor/musicPlay.test.mjs [--dist DIR]
+//   node dev/qa/successor/musicPlay.test.mjs [--dist DIR] [--only 'part of a name']      FIREFOX=/path/to/firefox runs it in Firefox
 import assert from 'node:assert/strict';
 import { openApp, ensureDist, sleep, finish, log } from '../lib.mjs';
 const { pg, errors, close } = await openApp(ensureDist(), { width: 1100, height: 700 });
 const offenders = []; let n = 0;
-const test = async (name, fn) => { n++; try { await fn(); log('  PASS', name); } catch (e) { offenders.push(`${name}: ${String(e.message).slice(0, 300)}`); log('  FAIL', name, e.message); } };
+const only = process.argv.includes('--only') ? process.argv[process.argv.indexOf('--only') + 1] : '';
+const test = async (name, fn) => { if (!name.includes(only)) return; n++; try { await fn(); log('  PASS', name); } catch (e) { offenders.push(`${name}: ${String(e.message).slice(0, 300)}`); log('  FAIL', name, e.message); } };
 const ev = (f, a) => pg.evaluate(f, a);
 const until = async (f, a, ms = 30000) => { for (const t = Date.now(); Date.now() - t < ms; await sleep(60)) if (await ev(f, a)) return; throw new Error('waited for ' + f); };
 await pg.keyboard.press('ShiftLeft');
@@ -37,10 +38,13 @@ try {
   });
   await test('the Music Room keeps time while the page is busy', async () => {
     await room({ tune1: await ev(() => song(['marimba', 'piano', 'guitar', 'club_drums'])) });
-    await ev(() => { notes.length = 0; }); await button('▶ Play'); await sleep(500);
+    await sleep(1500);
+    // the pictures drawn just after Play can take a quarter of a second, before the engine knows how slow the page is
+    await ev(async () => { notes.length = 0; [...document.querySelectorAll('#music-room button')].find((b) => b.textContent.includes('▶ Play')).click(); while (!notes.length) await new Promise((r) => setTimeout(r, 5)); busy(300); }); await sleep(500);
+    const begin = await ev(() => [...new Set(notes.map(([, t]) => Math.round(t * 1000)))].sort((a, b) => a - b).slice(0, 3)); assert.ok(begin.length === 3 && begin[1] - begin[0] < 260 && begin[2] - begin[1] < 260, `a note was left out just after Play: ${begin}`);
     await ev(async () => { for (let i = 0; i < 14; i++) { busy([20, 90, 160, 60][i % 4]); await new Promise((r) => setTimeout(r, 90)); } });
     const list = await ev(() => notes); assert.ok(list.length > 40 /* a kept note counts once, however many sources it was made of */, `${list.length} notes`);
-    const late = list.filter(([asked, t]) => t < asked - 0.001); assert.equal(late.length, 0, `${late.length} of ${list.length} notes were late`);
+    const late = list.filter(([asked, t]) => t < asked - 0.001); assert.equal(late.length, 0, `${late.length} of ${list.length} notes were late, by ${late.map(([asked, t]) => Math.round((asked - t) * 1000))} ms, ${late.map((x) => (x[0] - list[0][0]).toFixed(2))} s after the first`);
     const off = offBeat(list, 0.125); assert.equal(off.length, 0, `gaps of ${off.slice(0, 5).map((x) => x.toFixed(2))} steps`);
   });
   await test('after a long wait it goes on in time instead of playing all it missed at once', async () => {
@@ -53,13 +57,31 @@ try {
     const a = where(await bar()), t = Date.now(); await button('Duplicate'); await sleep(350); const b = where(await bar()), beats = (Date.now() - t) / 500;
     assert.ok(b - a >= 0 && b - a <= beats + 1.2, `from beat ${a} to ${b} in ${beats.toFixed(1)} beats`); await button('■ Stop');
   });
+  // The line has to reach a note's left edge when the note is heard (w, 30 Dec 2026: it came one step late). Read off the screen, not from the code.
+  await test('the line meets every note as it sounds: plain, with swing, after a new tempo and after a count-in', async () => {
+    const watch = (secs) => ev(async (secs) => {
+      const c = __tbAudio.S.ctx, seen = [], line = document.querySelector('#music-room .playhead'), keys = document.querySelector('#music-room .key').offsetWidth;
+      await new Promise((done) => { const end = performance.now() + secs * 1000, f = () => { if (line.offsetWidth) seen.push([c.currentTime - (c.outputLatency || c.baseLatency || 0), (line.getBoundingClientRect().left - line.parentNode.getBoundingClientRect().left - keys) / (line.parentNode.offsetWidth - keys) * 32]); performance.now() < end ? requestAnimationFrame(f) : done(); }; f(); });
+      // Notes stand on steps 2, 6, 10 ... In the last picture before a note sounds the line must not be past it, in the first one after it not short of it. In steps.
+      const off = [];
+      for (const t of new Set(notes.map((x) => x[1]))) { const k = seen.findIndex((x) => x[0] >= t); if (k < 1 || seen[k][0] - seen[k - 1][0] > 0.3) continue; const to = (p) => { const d = ((p - 2) % 4 + 4) % 4; return d > 2 ? d - 4 : d; }, before = to(seen[k - 1][1]), after = to(seen[k][1]); off.push(+(before > 0 ? before : after < 0 ? after : 0).toFixed(2)); }
+      return { off, seen: seen.length }; }, secs);
+    const good = async (what, secs) => { const off = []; let seen = 0; for (let i = 0; i < 4 && (!i || off.length < 6); i++) { const r = await watch(secs); off.push(...r.off); seen += r.seen; } /* a slow machine draws few pictures: look longer */ log('   ', what, `${off.length} notes in ${seen} pictures, line ahead (+) or behind (-) by steps:`, off.join(' ')); assert.ok(off.length >= 4 && off.filter((x) => Math.abs(x) > 0.3).length <= off.length / 6, `${what}: ${off}`); };
+    const again = async (s) => { await ev(() => document.querySelector('#music-room button.quiet')?.click()); await ev(() => [...document.querySelectorAll('#music-room .leave button')].at(-1)?.click()); await until(() => !document.getElementById('music-room')); await room({ tune1: s }); };
+    const tune = await ev(() => { const s = song(['marimba'], 4, 100); for (const n of s.tracks[0].notes) n.step += 2; return s; });
+    await again(tune); await button('▶ Play'); await sleep(400); await good('plain', 5);
+    await ev(() => { const e = document.querySelector('#music-room [aria-label=BPM]'); e.value = 70; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); }); await sleep(900); await good('new tempo', 5); await button('■ Stop');
+    await again({ ...tune, swing: 0.33 }); await button('▶ Play'); await sleep(400); await good('swing', 5); await button('■ Stop');
+    await again(tune); await ev(() => document.querySelector('#music-room .transport input').click()); await ev(() => { notes.length = 0; }); await button('Tap record'); await sleep(2800); await good('count-in', 4); await button('■ Stop'); await ev(() => document.querySelector('#music-room .transport input').click());
+  });
   await test('a tapped note is written on the nearest step, early or late', async () => {
-    await ev(() => document.querySelector('#music-room button.quiet').click()); await ev(() => [...document.querySelectorAll('#music-room .leave button')].at(-1)?.click()); await until(() => !document.getElementById('music-room'));
-    await room({ tune1: await ev(() => song(['marimba'], 32, 60)) }); await button('Tap record');
-    // the page's own idea of time: one beat is a second, a stamp is half a second; aim 90 ms before and after beats 3 and 5
-    await ev(async () => { const key = [...document.querySelectorAll('#music-room .key')].find((k) => k.textContent === 'E4'), heard = () => { const list = notes.filter(([, t]) => t); return list; }; void heard;
-      const c = __tbAudio.S.ctx, first = notes.at(-1)[1], lag = c.outputLatency || c.baseLatency || 0, wait = (s) => new Promise((r) => { const f = () => (c.currentTime - lag >= s ? r() : setTimeout(f, 2)); f(); });
-      for (const s of [first + 2 - 0.09, first + 4 + 0.09]) { await wait(s); key.dispatchEvent(new PointerEvent('pointerdown', { button: 0, bubbles: true })); window.dispatchEvent(new PointerEvent('pointerup', { button: 0 })); } });
+    await ev(() => document.querySelector('#music-room button.quiet')?.click()); await ev(() => [...document.querySelectorAll('#music-room .leave button')].at(-1)?.click()); await until(() => !document.getElementById('music-room'));
+    await room({ tune1: await ev(() => song(['marimba'], 32, 60)) }); await ev(() => { notes.length = 0; }); await button('Tap record'); await until(() => notes.length > 0); // the first note, once its recording is here
+    // the page's own idea of time: one beat is a second, a stamp is half a second; aim 90 ms before and after beats 3 and 5.
+    // A press carries the time it was made. The page is kept busy, so it hears of both late, the second 300 ms: they still belong to their beats.
+    await ev(async () => { const key = [...document.querySelectorAll('#music-room .key')].find((k) => k.textContent === 'E4');
+      const c = __tbAudio.S.ctx, first = notes[0][1], lag = c.outputLatency || c.baseLatency || 0, wait = (s) => new Promise((r) => { const f = () => (c.currentTime - lag >= s ? r() : setTimeout(f, 2)); f(); });
+      for (const [s, late] of [[first + 2 - 0.09, 40], [first + 4 + 0.09, 300]]) { await wait(s); const press = new PointerEvent('pointerdown', { button: 0, bubbles: true }), made = performance.now() - (c.currentTime - lag - s) * 1000; Object.defineProperty(press, 'timeStamp', { value: made }); busy(late); key.dispatchEvent(press); window.dispatchEvent(new PointerEvent('pointerup', { button: 0 })); } });
     await button('■ Stop'); await button('Save only'); const s = await exported(), got = s.tracks[0].notes.filter((x) => x.pitch === 4).map((x) => x.step); assert.deepEqual(got, [8, 16], `written at ${got}`);
   });
   await test('every voice in the list has a sound and a name of its own', async () => {

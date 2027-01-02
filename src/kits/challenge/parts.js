@@ -15,7 +15,7 @@ import { Clock, levelBpm, bounceVy } from '../../systems/behaviors.js';
 import { num, bool, str, heroSegDist, heroDist, arcY, jumpCount } from '../../parts/kit_challenge.js';
 import { routePath } from '../../parts/enemies_more.js';
 import { clamp } from '../../core/math.js';
-import { GOAL_FOOT, moveGoalPole } from '../../gfx/endModels.js';
+import { GOAL_FOOT, GOAL_FOOT_R, moveGoalPole } from '../../gfx/endModels.js';
 
 const TAU = Math.PI * 2, DEG = Math.PI / 180;
 const mod = (a, n) => (n > 0 ? ((a % n) + n) % n : 0);
@@ -109,17 +109,20 @@ class GoalFlag extends ChPart {
   constructor(part, ctx, K) { super(part, ctx, K); this.C = K.course(this.s('course', '')); this.C.addGoal(this); this.H = this.n('height', 8, 3, 32); this.slide = 0; this.grabbed = false; this.foot = 0.6; }
   step(dt) {
     const l = this.local();
-    if (l && !this.grabbed && Math.hypot(l.x, l.z) < 0.75 && l.y > -0.2 && l.y < this.H + this.foot + 0.1) {
+    if (l && !this.grabbed && Math.hypot(l.x, l.z) < this.reach(l) && l.y > -0.2 && l.y < this.H + this.foot + 0.1) {
       const k = clamp((l.y + 1.2 - this.foot) / this.H, 0, 1), bonus = Math.round(this.n('bonus', 1000, 0, 10000) * k * k / 50) * 50;
       if (this.C.finish(this, { bonus })) { this.grabbed = true; this.slide = 0; this.sfx('coin', { pitch: 0.6 + k }); this.burst('confetti', this.w(0, l.y + 1.2, 0), { count: 30 }); }
     }
     if (this.grabbed) this.slide = Math.min(1, this.slide + dt * 0.8);
     this.show();
   }
+  reach() { return 0.75; }
   show() { const f = this.refs.flag; if (f && this.grabbed) f.position.y = this.H + 0.4 - this.slide * (this.H - 0.8); }
 }
 class GoalPole extends GoalFlag {
   constructor(part, ctx, K) { super(part, ctx, K); this.foot = GOAL_FOOT; }
+  // walking or driving up against the foot counts too: its middle is out of reach from the ground, and always for a kart
+  reach(l) { const p = getPlayer(this.ctx), r = p?.mounted?.body?.radius || (l.y < this.foot ? p?.radius : 0) || 0; return Math.max(0.75, r && GOAL_FOOT_R + (r + 0.12) / (this.scale?.x || 1)); }
   show() { moveGoalPole(this, this.slide); }
 }
 class SplitGate extends ChPart {

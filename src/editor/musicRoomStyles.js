@@ -126,7 +126,7 @@ export const musicRoomStyles = `
 #music-room .roll>button.key.drum{background:#f3f6fd}
 #music-room .roll>button.key:hover{background-color:#dfe9ff}
 #music-room .roll>button.key.sounding{background:#ffcf6b;color:var(--ink,#2a3252)}
-#music-room .playhead{position:absolute;top:0;bottom:0;left:calc(var(--key) + (100% - var(--key))*var(--at,0));width:2px;background:#e07a00;pointer-events:none;z-index:2;display:none}
+#music-room .playhead{position:absolute;top:0;bottom:0;left:0;width:2px;will-change:transform;background:#e07a00;pointer-events:none;z-index:2;display:none}
 #music-room .playhead.show{display:block}
 
 /* tool dock */
@@ -209,5 +209,4 @@ export const musicRoomStyles = `
   #music-room .music-map:has(canvas){display:block}
 }
 @media (max-height:760px){#music-room .clip{height:50px}#music-room .cap{min-height:36px;padding:3px 8px}#music-room .dial{height:29px}#music-room .field{height:31px}#music-room .side section{padding-top:6px;padding-bottom:7px}}
-@media (prefers-reduced-motion:reduce){#music-room .playhead{transition:none!important}}
 `;

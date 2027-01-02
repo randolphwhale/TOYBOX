@@ -17,6 +17,8 @@ const errors = []; page.on('pageerror', (e) => errors.push(e.message)); page.on(
 let passed = 0, failed = 0;
 const test = async (name, fn) => { try { await fn(); passed++; console.log('  ok   ' + name); } catch (e) { failed++; console.log('  FAIL ' + name + '\n       ' + String(e.message).split('\n').slice(0, 12).join('\n       ')); if (SHOTS) await page.screenshot({ path: `${SHOTS}/fail-${failed}.png` }).catch(() => {}); } };
 const T = 'home_f_base_bookcase', BURST = 1150;
+// Queue behind the editor’s own 900 ms timer. On a busy renderer, a wait in the driver can end before the page runs that timer.
+const waitForBurst = () => page.evaluate((ms) => new Promise((done) => setTimeout(done, ms)), BURST);
 const wait = (ms) => page.waitForTimeout(ms), key = (k) => page.keyboard.press(k);
 
 const boot = () => page.waitForFunction(() => !!window.app?.editor, null, { timeout: 120000 }).then(() => page.evaluate(async (T) => {
@@ -62,12 +64,12 @@ await test('empty shelf: friendly start, add makes one step, undo returns to no 
 });
 await test('typing is one step per burst, never one per letter; undo and redo', async () => {
   await start(ABC); const was = await books(), n = await steps();
-  await page.fill('.bke-in-title', ''); await page.locator('.bke-in-title').pressSequentially('The Red Key', { delay: 15 }); assert.equal(await steps(), n); await wait(BURST);
+  await page.fill('.bke-in-title', ''); await page.locator('.bke-in-title').pressSequentially('The Red Key', { delay: 15 }); assert.equal(await steps(), n); await waitForBurst();
   const now = await undoable(n, was); assert.equal(now[0].title, 'The Red Key'); assert.equal(await page.inputValue('.bke-in-title'), 'The Red Key');
-  await page.locator('.bke-text').focus(); await key('Control+End'); await page.keyboard.type(' one'); await page.locator('.bke-in-author').focus(); await page.keyboard.type('Me'); await wait(BURST); assert.equal(await steps(), n + 3);
+  await page.locator('.bke-text').focus(); await key('Control+End'); await page.keyboard.type(' one'); await page.locator('.bke-in-author').focus(); await page.keyboard.type('Me'); await waitForBurst(); assert.equal(await steps(), n + 3);
 });
 await test('nothing changed, no step (same choice, typed and taken back, just looking around)', async () => {
-  await start(ABC); const n = await steps(); await page.click('.bke-th[data-v=medium]'); await page.click('.bke-pp[data-v=old]'); await spine('b2').click(); await page.locator('.bke-text').focus(); await page.keyboard.type('x'); await key('Backspace'); await wait(BURST); await key('Escape'); assert.equal(await isOpen(), false); assert.equal(await steps(), n);
+  await start(ABC); const n = await steps(); await page.click('.bke-th[data-v=medium]'); await page.click('.bke-pp[data-v=old]'); await spine('b2').click(); await page.locator('.bke-text').focus(); await page.keyboard.type('x'); await key('Backspace'); await waitForBurst(); await key('Escape'); assert.equal(await isOpen(), false); assert.equal(await steps(), n);
 });
 await test('thickness, colour, pages and channel: a step each', async () => {
   await start(ABC); const was = await books(), n = await steps();
@@ -110,7 +112,7 @@ await test('chapter and new page buttons write at the cursor', async () => {
   await start([B('b1', 'A', { text: 'One. Two.' })]); const was = await books(), n = await steps(); await page.evaluate(() => { const t = document.querySelector('.bke-text'); t.focus(); t.setSelectionRange(4, 4); });
   await page.click('.bke-bar button >> nth=0'); assert.equal((await books())[0].text, 'One.\n\n# Chapter 1\n\nTwo.'); await undoable(n, was);
   await page.evaluate(() => { const t = document.querySelector('.bke-text'); t.focus(); t.setSelectionRange(t.value.length, t.value.length); }); await page.click('.bke-bar button >> nth=1'); assert.equal((await books())[0].text, 'One.\n\n# Chapter 1\n\nTwo.\n\n---\n\n');
-  await page.keyboard.type('Three'); await wait(BURST); assert.match((await books())[0].text, /---\n\nThree$/);
+  await page.keyboard.type('Three'); await waitForBurst(); assert.match((await books())[0].text, /---\n\nThree$/);
 });
 await test('editor shortcuts stay quiet, also with nothing focused; Escape closes', async () => {
   await start(ABC); const n = await steps(), before = await page.evaluate(() => JSON.stringify(Q.ed.store.toJSON().parts.map((p) => [p.id, p.pos]))), tool = await page.evaluate(() => Q.ed.tool);
@@ -132,7 +134,7 @@ await test('typing right up to Done is kept; undo and redo after closing', async
 });
 await test('a lectern holds one book: no shelf, nothing stored until something is written', async () => {
   await start(null, { kind: 'single' }); const n = await steps(); assert.equal(await page.locator('.bke-shelf').count(), 0); assert.equal(await books(), undefined); if (SHOTS) { await wait(500); await page.screenshot({ path: SHOTS + '/t-single.png' }); }
-  await key('Control+d'); await key('Insert'); assert.equal(await books(), undefined); await page.locator('.bke-in-title').fill('Only one'); await wait(BURST); assert.deepEqual(await titles(), ['Only one']); await undoable(n, undefined);
+  await key('Control+d'); await key('Insert'); assert.equal(await books(), undefined); await page.locator('.bke-in-title').fill('Only one'); await waitForBurst(); assert.deepEqual(await titles(), ['Only one']); await undoable(n, undefined);
   await key('Escape'); await wait(80); assert.match(await page.locator('.tb-xsec[data-sec=books]').innerText(), /Only one[\s\S]*Write the book/);
 });
 await test('titles and text with HTML in them are shown as plain letters', async () => {
@@ -144,7 +146,7 @@ await test('deleting the piece, replacing the level or going to play closes it c
   for (const how of ['delete', 'load', 'other', 'leave']) {
     await start(ABC); await page.locator('.bke-in-title').focus(); await key('End'); await page.keyboard.type('zz');
     await page.evaluate((how) => { if (how === 'delete') Q.ed.deleteSelection(); else if (how === 'load') Q.level([{ id: 'a', props: { readable: true } }]); else if (how === 'other') Q.ed.ui.modal.show({ title: 'Other', body: 'x' }); else Q.ed.events.emit('leave', {}); }, how);
-    assert.equal(await isOpen(), false, how); assert.deepEqual(await page.evaluate(() => __tbUi.list()), []); await wait(BURST);
+    assert.equal(await isOpen(), false, how); assert.deepEqual(await page.evaluate(() => __tbUi.list()), []); await waitForBurst();
     if (how === 'delete') { assert.equal(await page.evaluate(() => Q.ed.history.top.label), 'Delete'); await page.evaluate(() => Q.ed.undo()); assert.deepEqual(await titles(), ['Alpha', 'Beta', 'Gamma']); }
     if (how === 'load') assert.equal(await books(), undefined); if (how === 'other' || how === 'leave') assert.deepEqual(await titles(), ['Alphazz', 'Beta', 'Gamma']);
   }

@@ -26,6 +26,7 @@
 //   urgent   (ctx) true = seen even where an older level hides it for good
 //   startNote   a line under the choices while "From the start" is chosen
 //   early    true: "From the start" can be chosen, because the display has something to show before it is needed
+//   optional true: a display that is off until its row says on (or a rule shows it). It comes and goes by itself, so there is nothing else to choose
 //   alone    true: one of the basic displays, listed even when nothing in the level calls for it
 
 import { clothesFor, whenHere } from './wardrobeRecord.js';
@@ -53,9 +54,11 @@ const shown = (q) => (typeof document === 'undefined' ? '' : [...document.queryS
 
 export const SYSTEMS = [
   // ---- the basic displays
-  { id: 'hearts', label: 'Hearts', icon: 'heart', blurb: 'The hero\u2019s health', el: ['.hud .hud-hearts'], first: 'start', early: true, alone: true, needs: (c) => (c.game?.hearts ?? 0) < (c.game?.maxHearts ?? 0),
+  { id: 'hearts', label: 'Health', icon: 'heart', blurb: 'The hero\u2019s hearts, number or bar', el: ['.hud .hud-hearts'], first: 'start', early: true, alone: true, needs: (c) => (c.game?.hearts ?? 0) < (c.game?.maxHearts ?? 0),
     need: (l, k) => first(l, k, (t) => HURTS.has(k.cat(t)), 'can hurt Lad') || (rule(l, /"do":"hurt"/) && 'a rule can hurt Lad'), now: (c) => (c.game?.hearts ?? 0) < (c.game?.maxHearts ?? 0),
-    matters: 'Lad is hurt or healed. Stays while only one heart is left', watch: (c) => c.game?.hearts + '/' + c.game?.maxHearts, hold: (c) => c.game?.hearts <= 1 && c.game?.maxHearts > 1 },
+    matters: 'Lad is hurt or healed. Stays while one more hit is the last', watch: (c) => c.game?.hearts + '/' + c.game?.maxHearts, hold: (c) => c.game?.hearts <= 1 && c.game?.maxHearts > 1 },
+  { id: 'damage', label: 'Damage numbers', icon: 'target', blurb: 'What each hit takes, popping up from Lad and enemies', el: ['.hud .hud-dmg'], first: 'start', optional: true,
+    free: 'Only for show: the health display says how he is', matters: 'a hit lands' },
   { id: 'coins', label: 'Coins', icon: 'coin', blurb: 'How many coins the hero holds', el: ['.hud .hud-count.coin'], first: 'needed', early: true, alone: true, needs: (c) => c.game?.coins > 0,
     need: (l, k, g) => first(l, k, SHOP, 'is paid in coins') || ((dying(l, g).coins > 0 || zonePrice(l)) && 'dying costs coins') || (rule(l, /"stat":"(coins|sparks)"/) && 'a rule asks how many coins Lad has'), matters: 'Lad gets or spends coins, or stands at a shop', watch: (c) => c.game?.coins,
     hold: (c) => (c.entities || []).some((e) => /^vendor_stall$|^shop_/.test(e.part?.type || '') && near(c, e.pos, 4)) },
@@ -150,7 +153,7 @@ export const SYSTEMS = [
 export const SYSTEM = Object.fromEntries(SYSTEMS.map((s) => [s.id, s]));
 export const DISPLAYS = SYSTEMS.filter((s) => s.el);
 // can the maker switch this one off (and keep its pieces)?
-export const canStop = (s) => !!(s.kit || s.piece);
+export const canStop = (s) => !!(s.kit || s.piece || s.optional);
 
 const rulesText = (l) => { try { return JSON.stringify([l.ext?.rules, l.ext?.dialogues]).replace(/\s*:\s*/g, ':'); } catch (e) { return ''; } };
 function shownVar(l) { const v = l.ext?.vars; return !!v && Object.values(v).some((x) => x && typeof x === 'object' && x.hud); }

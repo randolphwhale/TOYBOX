@@ -195,8 +195,8 @@ export function createSatchel(ctx) {
     if (r.season && r.season !== ctx.clock?.calendar?.season) return 'Available in ' + r.season;
     if (owned(r)) return 'Already have it';
     const g = ctx.game;
-    if (r.give.heal && g && g.hearts >= g.maxHearts) return 'Hearts already full';
-    if (r.give.maxHeart && g && g.baseHearts >= 6) return 'Max hearts reached';
+    if (r.give.heal && g && g.hearts >= g.maxHearts) return g.healthKind?.points ? 'Health already full' : 'Hearts already full';
+    if (r.give.maxHeart && g && g.baseHearts >= g.mostHearts) return g.healthKind?.points ? 'Most health reached' : 'Max hearts reached';
     if (r.give.gear && !getWeapon(r.give.gear)) return 'Not available';
     return '';
   }

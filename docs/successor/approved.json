@@ -55,6 +55,26 @@
   "date": "2026-12-25",
   "words": "Yes, they look good (chosen on a card: Approve how the Arch, Tunnel, Half-pipe and Loop look?)"
  },
+ "land_slope": {
+  "date": "2026-12-27",
+  "words": "yes, continue"
+ },
+ "land_ring": {
+  "date": "2026-12-27",
+  "words": "Yes, sure"
+ },
+ "land_drawn": {
+  "date": "2026-12-27",
+  "words": "yes"
+ },
+ "land_hill": {
+  "date": "2026-12-27",
+  "words": "yes, continue"
+ },
+ "land_pipe": {
+  "date": "2026-12-27",
+  "words": "yes, continue"
+ },
  "land_loop": {
   "date": "2026-12-25",
   "words": "Yes, they look good (chosen on a card: Approve how the Arch, Tunnel, Half-pipe and Loop look?)"
@@ -347,5 +367,10 @@
   "date": "2026-12-29",
   "words": "they're good, nice!",
   "later": "Said of the Ladmobile and the Lassmobile together, seen in the gallery."
+ },
+ "land_road": {
+  "date": "2027-01-01",
+  "words": "Ok, I approve this and can be given as job to merger",
+  "later": "Approved the Road in all three looks (tarmac, unpaved path, rainbow) with rounded ends, after asking for a sandy path that is paler in the middle, deeper at its sides and fades into the land."
  }
 }

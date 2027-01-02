@@ -1,12 +1,14 @@
 // Core: the pieces every maker needs to reach a system at all (SYSTEMS-MAP 4.3). These are adopted legacy anchors and plain
 // tools. They keep their ids (engines find several of them by id) and are restyled in place as the successor look lands.
 import planetLand from '../../parts/planetLand.js';
+import groundLand from '../../parts/groundLand.js';
+import road from '../../parts/road.js';
 import gravityShape from '../../parts/gravityShape.js';
 export default {
   id: 'core', label: 'Core', glyph: '\u2302', color: 0x2fb7a6, accent: 0xffc93c,
   blurb: 'The essentials: start, goals, checkpoints, terrain and water tools, logic, zones, cameras, gravity and kit anchors.',
   tags: { look: ['neutral'], mechanic: ['level flow', 'logic', 'terrain', 'water', 'camera', 'gravity', 'kits'] },
-  defs: [...planetLand, ...gravityShape],
+  defs: [...planetLand, ...groundLand, ...road, ...gravityShape],
   adopt: [
     // level flow
     'start', 'goal_star', 'bonus_star', 'checkpoint', 'entry_point', 'progress_door', 'star_gate', 'hub_portal', /^gateway_/, /^level_link/, /^link_door/,

@@ -28,6 +28,7 @@ import { getShowcases, getSpecialShowcases, SPECIAL_SHOWCASE_KEYS } from '../fra
 import { getFranchise } from '../core/constants.js';
 import { findSavedLevel, listSavedLevels } from '../core/LevelStore.js';
 import { hubUI } from '../ui/hud/hub.js';
+import { ridesAlong } from '../play/rideMove.js';
 
 // (franchises/index.js imports us through w7_hub.js: read its exports lazily, never at module evaluation)
 const modeLabel = (m) => { try { return (SPECIAL_SHOWCASE_KEYS.find((k) => k[0] === m) || [])[1] || m; } catch (e) { return m; } };
@@ -196,14 +197,23 @@ function restorePals(ctx, pals) {
 
 // ------------------------------------------------------------------ travel
 export const appRef = () => { try { return globalThis.window?.app || null; } catch (e) { return null; } };
+// riding, he comes out further from the door, so that the camera fits between them. Only as far as there is ground and no wall
+const ROLL_OUT = 3.6;
+function rollOut(ctx, to, yaw) {
+  const w = ctx.world, dir = to.clone().set(Math.sin(yaw), 0, Math.cos(yaw)), down = to.clone().set(0, -1, 0), eye = to.clone(); eye.y += 0.8;
+  if (!w?.raycast || w.raycast(eye, dir, ROLL_OUT + 1.6)) return;
+  for (const d of [ROLL_OUT / 2, ROLL_OUT, ROLL_OUT + 1.2]) { const hit = w.raycast(eye.clone().addScaledVector(dir, d), down, 1.6); if (!hit) return; }
+  to.addScaledVector(dir, ROLL_OUT);
+}
 // another door, an Entrance or Lad's start in the area he is in: nothing is loaded again
 function goHere(ctx, key, defOf) {
   const parts = ctx.level?.parts || [], part = String(key || '').trim() ? arrivalPart(parts, key, defOf) : parts.find((p) => p.type === 'start');
   const at = part && ctx.worldRef?.entities?.find((e) => e.part?.id === part.id && e.alive !== false);
   if (!part || (!at && part.type !== 'start')) { sound(ctx, 'empty'); toast(ctx, 'Nowhere to come out: choose where this leads in the editor'); return false; }
   const pose = arrivalPose(part, defOf, at), p = ctx.player, to = p.pos.clone().fromArray(pose.pos);
+  if (at?.def?.doorway?.front && ridesAlong(p.mounted)) rollOut(ctx, to, pose.yaw);
   sound(ctx, 'whoosh', { pos: p.pos }); try { ctx.particles?.burst('sparkle', p.pos.clone().setY(p.pos.y + 1), { count: 16 }); } catch (e) {}
-  p.teleport(to, pose.yaw); if (at?.def?.doorway?.front) ctx.camera?.snapFront?.(); at?.arrived?.();
+  p.teleport(to, pose.yaw); if (at?.def?.doorway?.front && !p.mounted) ctx.camera?.snapFront?.(); at?.arrived?.();
   sound(ctx, 'door', { pos: to, pitch: 1.2 }); try { ctx.particles?.burst('sparkle', to.clone().setY(to.y + 1), { count: 20 }); } catch (e) {}
   return true;
 }

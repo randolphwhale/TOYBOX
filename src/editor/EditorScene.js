@@ -102,6 +102,9 @@ export function footprint(def, part, w, d) {
 }
 const _box = new THREE.Box3();
 import { joinClusters } from '../terrain/joins.js';
+import { fatesOf, showsGroups } from '../terrain/fates.js';
+import { placeOf, isStill, ROAD, dressRoad, homeOf, isGround, isRoad, layAll, mow, planetsOf, roadSig, unmow } from '../terrain/roads.js';
+import { isCarpet, layDrawn } from '../terrain/laid.js';
 const SIG_SKIP = ['$lock', '$layer', '$group', '$pid', '$tags', '$order'];
 // translucent stand-ins for '$hidden' parts and end-of-path ghosts (one clone per source material, shared)
 const ghostMatCache = new WeakMap();
@@ -132,6 +135,13 @@ const dotGeo = new THREE.BoxGeometry(0.22, 0.22, 0.22);
 const beadGeo = new THREE.SphereGeometry(0.11, 8, 6);
 const SHARED_GEOS = new Set([coneGeo, stalkGeo, dotGeo, beadGeo]);
 // recompute a frozen holder's matrix and its whole subtree (see add())
+// Where a carpet has no land under it there is no road. The editor still shows where it would run, so that it isn't lost
+const lostMat = new THREE.LineDashedMaterial({ color: 0xffb020, dashSize: 0.6, gapSize: 0.45, transparent: true, opacity: 0.95 });
+function lostRoad(line, home, id) {
+  const pts = [], A = line.at; for (let i = 1; i < A.length; i++) { const a = A[i - 1], b = A[i]; if (!a.gone && !b.gone) continue; for (const k of [-1, 1]) for (const q of [a, b]) pts.push(new THREE.Vector3(...home([0, 1, 2].map((j) => q.p[j] + q.l[j] * q.h * k), [0, 1, 0])[0])); }
+  const l = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), lostMat); let d = 0; const far = []; for (let i = 0; i < pts.length; i += 4) { const s = pts[i].distanceTo(pts[i + 1]); far.push(d, d + s, d, d + s); d += s; } l.geometry.setAttribute('lineDistance', new THREE.Float32BufferAttribute(far, 1)); l.raycast = () => {}; l.userData.partId = id; return l;
+}
+const lostLine = (laid) => ({ at: laid.fine.filter((_, i) => i % 4 === 0 || i === laid.fine.length - 1).map((q) => ({ p: q.p, l: [0, 0, 0], h: 0, gone: q.gone })) }); // (a line has one edge)
 function touch(o) { o.updateMatrix(); o.updateMatrixWorld(true); }
 const def_ = (ed, part) => !!ed.defOf(part)?.joins;
 export class EditorScene {
@@ -516,6 +526,8 @@ export class EditorScene {
   // The joined model hangs in its lead's model, whose own meshes (like every member's) are only hidden (userData.inJoin): picking, frames and boxes still
   // see each block. A block being moved or resized leaves its shape at once and joins again when it has been still for a moment.
   unjoin(id, joins) {
+    this.roadsChanged(this.defOf(this.entries.get(id)?.part || {}));
+    if (showsGroups(this.entries.get(id)?.part)) this.joinDirty = true; // which group it shows or hides may have changed
     if (!joins) return; (this.joinHot ||= new Map()).set(id, performance.now()); this.joinDirty = true;
     const s = this.joined?.get(id); if (s) this.dropJoin(s);
   }
@@ -523,13 +535,19 @@ export class EditorScene {
     s.model.removeFromParent(); s.model.traverse((o) => o.geometry?.dispose());
     for (const id of s.ids) { if (this.joined.get(id) === s) this.joined.delete(id); const e = this.entries.get(id); if (e) for (const o of e.model.children) { o.visible = true; delete o.userData.inJoin; } }
   }
+  // A level that has just opened: its land waits for the pieces that are still loading or have yet to lie along their path, or it would all be worked out again
+  opening() {
+    if (this.joined?.size || !this.joinDirty) { this.openAt = 0; return false; } const now = performance.now(); this.openAt ||= now; if (now - this.openAt > 8000) return false;
+    if (this.followAt || this.registry.isReady?.(this.level?.() || { parts: [] }) === false) { this.calm = 0; return true; } return ++this.calm < 3;
+  }
   syncJoins(force = false) {
     if (!this.joinDirty) return; const now = performance.now(), hot = this.joinHot || new Map();
     if (!force) { for (const [id, t] of hot) if (now - t > 160 && !this.entries.get(id)?.dirty && !this.anims?.some((a) => a.id === id)) hot.delete(id); } else hot.clear();
     const still = hot.size + ':' + (this.joined?.size || 0); if (hot.size && still === this._joinStill) return; // nothing new came to rest
     this.joinDirty = hot.size > 0; const parts = []; for (const e of this.entries.values()) if (e.part && this.defOf(e.part)?.joins) parts.push(e.part);
+    const at = new Map((this.level?.()?.parts || []).map((p, i) => [p.id, i])); parts.sort((a, b) => (at.get(a.id) ?? 1e9) - (at.get(b.id) ?? 1e9)); // in the order that play takes them in: then it finds this land ready made
     const skip = (p) => hot.has(p.id) || p.props?.$hidden || this.entries.get(p.id)?.hidden;
-    const want = new Map((parts.length > 1 ? joinClusters(parts, (p) => this.defOf(p), { skip }) : []).map((c) => [c.sig, c])); this.joined ||= new Map();
+    const want = new Map((parts.length > 1 ? joinClusters(parts, (p) => this.defOf(p), { skip, fate: fatesOf(this.level?.(), (p) => this.defOf(p)) }) : []).map((c) => [c.sig, c])); this.joined ||= new Map();
     for (const s of new Set(this.joined.values())) { if (want.has(s.sig)) want.delete(s.sig); else this.dropJoin(s); }
     for (const c of want.values()) {
       const lead = this.entries.get(c.lead.id), ids = c.members.map((p) => p.id); let model;
@@ -542,6 +560,31 @@ export class EditorScene {
     }
     this._joinStill = hot.size + ':' + this.joined.size;
   }
+
+  // ---------- roads laid together (terrain/roads.js): junctions, carpets on the land ----------
+  // Again whenever a road, or land that a road lies on, has changed and come to rest. Their own models are only hidden meanwhile
+  roadsChanged(def) { if (def?.id === ROAD || def?.drawn || this.roadsOn && def?.category === 'land') this.roadDirty = true; }
+  syncRoads(force = false) {
+    if (!this.roadDirty || !force && (this.joinDirty || this.joinHot?.size)) return; const all = [...this.entries.values()], defOf = (p) => this.defOf(p);
+    if (!force && all.some((e) => e.part && (e.dirty || this.anims?.some((a) => a.id === e.part.id)) && (isRoad(e.part) || this.defOf(e.part)?.drawn || isGround(e.part, this.defOf(e.part))))) return; // (land still popping in is not where it will be)
+    this.roadDirty = false;
+    const shown = all.filter((e) => e.part && !e.hidden && !e.part.props?.$hidden), parts = shown.map((e) => e.part); this.roadsOn = parts.some((p) => isRoad(p) || isCarpet(p, defOf(p)));
+    const sig = roadSig(parts, defOf); if (sig === this.roadSig && !force && this.roadMade?.every((m) => m.parent?.parent)) return; this.dropRoads(); this.roadSig = sig; if (!this.roadsOn) return;
+    const byPart = new Map(shown.map((e) => [e.part, e])), land = shown.filter((e) => isGround(e.part, defOf(e.part))); let roads, drawn; const planets = planetsOf(parts, defOf), rootsOf = (l) => () => l.map((e) => ({ owner: e, object: e.holder }));
+    try { roads = layAll(parts, { defOf, fate: fatesOf(this.level?.(), defOf), planets, roots: rootsOf(land.filter((e) => isStill(e.part))) }); drawn = layDrawn(parts, { defOf, planets, placeOf, roots: rootsOf(land.filter((e) => isStill(e.part))) }); } catch (err) { console.warn('[editor] roads', err); return; }
+    this.roads = new Map([...roads, ...drawn].map((r) => [r.part.id, r]));
+    for (const r of drawn) { const e = byPart.get(r.part), look = r.part.props?.$look, g = new THREE.Group(); g.name = 'road-laid'; const home = homeOf(e.part.pos, partYaw(e.part), [0, 1, 2].map((k) => Math.abs(e.part.scale?.[k]) || 1)); let m = null; // the other carpets (terrain/laid.js)
+      try { m = r.def.drawn.mesh(r.part, r.laid, { home, kit: this.kit }); } catch (err) { console.warn('[editor] carpet', r.part.type, err); } if (m) g.add(m); if (r.laid.gaps) g.add(lostRoad(lostLine(r.laid), home, r.part.id)); if (look) dress(g, look, false, r.def, r.part); g.traverse((o) => { o.userData.partId = r.part.id; });
+      for (const o of e.model.children) if (o.visible) { o.visible = false; o.userData.inRoad = true; } e.merged = true; e.model.add(g); touch(e.holder); this.roadMade.push(g); }
+    for (const r of roads) { if (r.alone) continue; const e = byPart.get(r.part), look = r.part.props?.$look, g = new THREE.Group(); g.name = 'road-laid'; e.holder.updateWorldMatrix(true, true);
+      const home = homeOf(e.part.pos, partYaw(e.part), [0, 1, 2].map((k) => Math.abs(e.part.scale?.[k]) || 1));
+      for (const piece of dressRoad(r)) { const m = piece.mesh(home); if (!m) continue; m.userData.partId = r.part.id; g.add(m); }
+      if (r.line.carpet && r.line.at.some((q) => q.gone)) g.add(lostRoad(r.line, home, r.part.id)); if (look) dress(g, look, false, this.defOf(r.part), r.part); g.userData.partId = r.part.id;
+      for (const o of e.model.children) if (o.visible) { o.visible = false; o.userData.inRoad = true; } e.merged = true; e.model.add(g); touch(e.holder); this.roadMade.push(g); }
+    const lines = roads.map((r) => r.line); for (const e of land) { mow(e.holder, lines); this.roadCut.push(e.holder); }
+    this.pickablesDirty = true; this.pickGen = (this.pickGen || 0) + 1;
+  }
+  dropRoads() { for (const g of this.roadMade || []) { for (const o of g.parent?.children || []) if (o.userData.inRoad) { o.visible = true; delete o.userData.inRoad; } g.removeFromParent(); g.traverse((o) => o.geometry?.dispose()); } for (const h of this.roadCut || []) unmow(h); this.roadMade = []; this.roadCut = []; this.roads = new Map(); this.roadSig = ''; }
 
   // ---------- v3: editor state per part (hide / isolate / layers / lock) ----------
   // state: Map id -> {hidden, locked}; entries created later pick it up in add(). Returns true when anything changed.
@@ -841,7 +884,7 @@ export class EditorScene {
     this.t += dt;
     this.stepAnims(dt);
     this.flushDirty();
-    this.flushMerges(); this.syncJoins(); this.syncFollowers();
+    this.flushMerges(); this.syncFollowers(); if (!this.opening()) { this.syncJoins(); this.syncRoads(); }
     if (this._depthAt && performance.now() - this._depthAt > 180) this.syncDepth();
     if (this.spawnMarker?.visible) this.spawnMarker.children[2].position.y = 2.2 + Math.sin(this.t * 5) * 0.15;
     this._camT = cameraTarget; this.stepFlashes(dt); this._fitHandles();

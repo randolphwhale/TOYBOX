@@ -258,8 +258,8 @@ export class Pal extends EnemyBase {
           this.healT = st >= 2 ? 14 : 22;
           try { g.heal(1); } catch (e) {}
           this.fx('sparkle', p.pos.clone().setY(p.pos.y + 1.2), { count: 18, color: 0x9ff2a0 }); this.fx('leaf', p.pos.clone().setY(p.pos.y + 1), { count: 8 });
-          this.sfx('heal', { pitch: 1.2 }); this.P?.icons.show(this, 't:\u266a +1 heart', 1.4, 0.55);
-          toast(ctx, `${this.name} sings: +1 heart`);
+          this.sfx('heal', { pitch: 1.2 }); this.P?.icons.show(this, `t:\u266a +${g.healthText?.() || '1 heart'}`, 1.4, 0.55);
+          toast(ctx, `${this.name} sings: +${g.healthText?.() || '1 heart'}`);
         } else this.healT = 2;
       }
       if (st >= 2 && this.abT <= 0) {

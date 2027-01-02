@@ -77,6 +77,7 @@ export const SURFACES = [
   { id: 'kerb', label: 'Rumble kerb', top: 1, grip: 0.9, style: 'checker', rumble: 1 },
   { id: 'mag', label: 'Mag rail', top: 1, grip: 1, style: 'metal' },
   { id: 'snow', label: 'Snow', top: 0.9, grip: 0.8, style: 'snow', dust: 0xf4f8ff, powder: 1 }, // Wave 4 (w4_frost): packed snow, powder spray
+  { id: 'path', label: 'Unpaved path', top: 0.96, grip: 0.9, style: 'dirt', dust: 0xc89a62 }, // a road all the same: a little looser, never a brake
 ];
 export const SURF = Object.fromEntries(SURFACES.map((s, i) => [s.id, i]));
 export const SURFACE_IDS = SURFACES.map((s) => s.id);

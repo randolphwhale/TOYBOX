@@ -2,11 +2,13 @@
 // middle of the block stands ($band = { pts, closed, curve, radius, s }), so it needs nothing else to draw or to be solid, and stays
 // as it is if the path is taken away. Without $band it is a straight block.
 // Frame: +X runs along the path, +Z points at the camera, y = 0 is the underside at the low end.
+import { keepModel } from './keepModels.js';
 import { BufferGeometry, Float32BufferAttribute, Group, Mesh, MeshLambertMaterial, Vector3 } from 'three';
 import { keptBand } from '../motion/Band.js';
 import { sweptStrip } from '../collision/sweptSection.js';
 import { terrainBlockMesh } from './terrainBlock.js';
 import { bendModel } from './planetMesh.js';
+import { keptShape, outlineShape } from '../play/outlineShape.js';
 import { bladeSeed } from './grassBlades.js';
 
 export const LAND = [8, 2, 4];
@@ -27,6 +29,20 @@ export function warpOf(part) {
     },
   };
 }
+
+// its pull as a planet (play/outlineShape.js): the line it follows, as wide as it is, with its climb. planet: as in planetShapes.js
+export function pathPlanet(part, planet) {
+  const s = scaleOf(part), pr = part?.props || {}, own = pr.$band, bent = Array.isArray(own?.pts), rise = +pr.rise || 0, wide = LAND[2] * s[2] / 2, h = LAND[1] * s[1];
+  return keptShape(bent ? own.pts : LAND, [...s, rise, own?.s, own?.closed, own?.curve, own?.radius, planet].join('|'), () => {
+    const { len, warp } = warpOf(part), v = new Vector3(), at = (x, z) => { warp({ x, y: 0, z }, v); return [v.x, v.z, v.y]; }, fine = Math.max(2, Math.ceil(len / 0.4));
+    let most = 0, was = null; for (let i = 0; bent && i < fine; i++) { const a = at(-len / 2 + len * i / fine, 0), b = at(-len / 2 + len * (i + 1) / fine, 0), turn = Math.atan2(b[1] - a[1], b[0] - a[0]); if (was !== null) most = Math.max(most, Math.abs(Math.atan2(Math.sin(turn - was), Math.cos(turn - was))) / (len / fine)); was = turn; } // its tightest bend, in radians a metre
+    const n = bent ? Math.ceil(len / Math.max(0.4, Math.min(2, 0.17 / (most || 1e-3)))) : 1, m = Math.max(n, 12 * Math.ceil(Math.min(5, 1.5 * Math.abs(rise) / len) || 1)), xs = Array.from({ length: n + 1 }, (_, i) => -len / 2 + len * i / n), edge = (z) => xs.map((x) => at(x, z).slice(0, 2));
+    return outlineShape([...edge(-wide), ...edge(wide).reverse()], h, { spine: rise ? Array.from({ length: m + 1 }, (_, i) => at(-len / 2 + len * i / m, 0)) : null, planet });
+  });
+}
+
+// for the land it touches (terrain/landShapes.js)
+export const pathShape = (part) => { const k = scaleOf(part), own = part?.props?.$band; return { kind: 'path', long: LAND[0] * k[0], wide: LAND[2] * k[2], rise: +part?.props?.rise || 0, band: Array.isArray(own?.pts) ? { pts: own.pts, closed: !!own.closed, curve: own.curve, radius: own.radius, s: +own.s || 0 } : null }; };
 
 // how high its top is, s metres along its path (null past its ends)
 export function landTopAt(part, s) {
@@ -64,7 +80,9 @@ function draftMesh(part) {
   return new Group().add(new Mesh(g, plain));
 }
 export function bandLandMesh(part, opts = {}) {
-  if (draft.on) return draftMesh(part);
+  return draft.on ? draftMesh(part) : keepModel(JSON.stringify(['band', part.id, part.scale, part.props, opts]), () => makeBand(part, opts));
+}
+function makeBand(part, opts) {
   const s = scaleOf(part), w = warpOf(part), pr = part.props || {}, on = part.props?.$band?.join?.some(Boolean) ? joinedWarp(part, w) : w;
   const root = terrainBlockMesh(w.len, LAND[1] * s[1], LAND[2] * s[2], { sides: pr.sides || 'v2', scale: s, palette: pr.$look?.palette, grass: pr.grass, tufts: 500, seed: bladeSeed(part.id) % 8, ...opts,
     ...(part.props?.$band?.join?.some(Boolean) ? { joined: [{ lo: [-w.len / 2 - (on.l || 0), 0, -LAND[2] * s[2] / 2], hi: [w.len / 2 + (on.r || 0), LAND[1] * s[1], LAND[2] * s[2] / 2], faces: pr.grass || ['top'] }] } : {}) });

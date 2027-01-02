@@ -175,7 +175,9 @@ function compare(S, { step = 0.2, max = 22, gap = 0.25 } = {}) {
   const root = S.e.object3D, box = new THREE.Box3(), list = [], b1 = new THREE.Box3(); root.updateMatrixWorld(true);
   root.traverse((m) => { if (m.isMesh && seen(m)) { list.push(m); m.geometry.computeBoundingBox(); if (m.isInstancedMesh) m.computeBoundingSphere?.(); b1.copy(m.geometry.boundingBox).applyMatrix4(m.matrixWorld); box.union(b1); } }); if (!list.length) return null;
   const size = box.getSize(new THREE.Vector3()), lo = box.min, hi = box.max, D = new THREE.Vector3(), O = new THREE.Vector3(), opts = { filter: (c) => c.owner?.part?.id !== 'floor' && c.solid !== false && c.enabled !== false };
-  const cols = S.w.col.query(lo.x - 1, lo.z - 1, hi.x + 1, hi.z + 1).filter(opts.filter), off = (p) => { let d = Infinity; for (const c of cols) d = Math.min(d, c.sdf(p.x, p.y, p.z)); return d; };
+  const cols = S.w.col.query(lo.x - 1, lo.z - 1, hi.x + 1, hi.z + 1).filter(opts.filter), near = (x, y, z) => { let d = Infinity; for (const c of cols) d = Math.min(d, c.sdf(x, y, z)); return d; },
+    // (just past a round edge a collider only knows how far down the ground is, so the places beside it are asked as well)
+    off = (p) => { let d = near(p.x, p.y, p.z); for (let i = 0; i < 8 && d > gap; i++) d = Math.min(d, Math.max(0, near(p.x + Math.cos(i * Math.PI / 4) * gap * 0.7, p.y, p.z + Math.sin(i * Math.PI / 4) * gap * 0.7)) + gap * 0.7); return d; };
   let area = 0; const shown = [], hard = [];
   const shoot = (len, cell) => {
     ray.set(O, D); ray.near = 0; ray.far = len + 4; const v = ray.intersectObjects(list, false)[0]?.distance ?? Infinity, floor = D.y < 0 ? O.y - 0.06 : Infinity, c = S.w.col.raycast(O, D, len + 4, undefined, opts)?.dist ?? Infinity;
@@ -202,7 +204,28 @@ if (['solid', 'bounce', 'reacts', 'cost', 'works', 'planet'].some(wantRule)) {
   for (const d of defs) await guard(d.id, async () => {
     let S = await stage(d); S.tick(30); if (!S.e?.object3D) { S.w.dispose?.(); return; }
     if (errors.length) wrong('works', d.id, errors[0].slice(0, 200));
-    if (wantRule('cost')) { const n = triangles(S.e.object3D), most = LIMIT(d, S.e) * 2, calls = draws(S.e.object3D), why = [n > most && `${n} triangles, ${most} at most`, calls > DRAWS && `drawn in ${calls} parts, ${DRAWS} at most`].filter(Boolean); if (why.length) wrong('cost', d.id, 'too heavy to draw: ' + why.join('; ')); }
+    if (wantRule('cost')) {
+      const checkCost = (obj, most, look = '') => {
+        const n = triangles(obj), calls = draws(obj), why = [n > most && `${n} triangles, ${most} at most`, calls > DRAWS && `drawn in ${calls} parts, ${DRAWS} at most`].filter(Boolean);
+        if (look) {
+          if (!n) wrong('works', d.id, `no visible ${look} road`);
+          if (flag('list')) log(`Road ${look}: ${n} triangles, ${calls} draws`);
+        }
+        if (why.length) wrong('cost', d.id, (look ? look + ' ' : '') + 'too heavy to draw: ' + why.join('; '));
+      };
+      if (d.id === 'land_road') {
+        // The default bend includes kerbs. Keep checking all three finishes and the usual draw limit.
+        checkCost(S.e.object3D, 1700, 'tarmac');
+        for (const [look, limit] of [['path', 1700], ['rainbow', 2288]]) {
+          const sample = await stage(d, part(d, { look }));
+          try {
+            sample.tick(30);
+            if (errors.length) wrong('works', d.id, errors[0].slice(0, 200));
+            checkCost(sample.e?.object3D, limit, look);
+          } finally { sample.w.dispose(); }
+        }
+      } else checkCost(S.e.object3D, LIMIT(d, S.e) * 2);
+    }
     if (wantRule('solid') && !pickup(d) && d.category !== 'enemies' && d.category !== 'water' && !showsNothing(S.e.object3D)) {
       solidOf(S); const c = compare(S);
       if (c && c.open > 0.08 && c.open > c.area * 0.04) wrong('solid', d.id, `${Math.round((c.open / c.area) * 100)}% of what you see can be walked through, first at ${c.openAt}`);

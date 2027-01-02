@@ -22,6 +22,7 @@ import { registerPanel } from '../panels/registry.js';
 import { registerTool } from '../tools/registry.js';
 import { readSlots, readGameEditorState, writeGameEditorState, readTestSave, writeTestSave, deleteTestSave, storageUsage } from '../Storage.js';
 import { LevelStore, minifyLevel, unminifyLevel, encodeShareCode, ensurePids } from '../../core/LevelStore.js';
+import { levelAchievements, withoutAchievements } from '../../game/achievements.js';
 import { validateGame, makeGame, getLevel, putLevel, levelStats, isHub, worldOf, findWorld, allLevelIds, levelIds, listGames, loadGame, saveGame, deleteGame,
   exportGameCode, importGameCode, describeNeeds, WORLD_COLORS, WORLD_SELECT, gameTotals } from '../../game/GameProject.js';
 import { migrateSave } from '../../game/GameSave.js';
@@ -184,6 +185,8 @@ export function newGame(starterId = 'blank', o = {}) {
   if (S.open) render(); else if (ed) openGameBoard(ed);
   return g;
 }
+// the open level belongs to a game now, which has taken over its achievements (GameProject.putLevel)
+function listIsGames() { const store = edOf()?.store, l = store?.getLevel?.(); if (l && levelAchievements(l).length) { const x = withoutAchievements(l).ext; store.setExt({ achievements: undefined, ...(x.atlas ? { atlas: x.atlas } : {}) }); } }
 // o.stay: keep the level open in the editor instead of going to the board (a door that is about to lead to a second level)
 export function makeLevelAGame(edArg, o = {}) {
   const ed = edOf(edArg); const lvl = editorLevelJSON();
@@ -192,7 +195,7 @@ export function makeLevelAGame(edArg, o = {}) {
   const title = (lvl.name && lvl.name !== 'My Level' ? lvl.name : 'My Game').slice(0, 60);
   const g = makeGame({ title, levels: { l1: lvl }, worlds: [{ id: 'w1', name: 'World 1', levels: ['l1'], select: 'list', chain: !o.stay }], // levels joined by doors: the doors say where he can go
     titleScreen: { bg: 'l1', logo: title, style: 'chunky', particles: 'stars' }, credits: { sections: [{ title: 'Made by', names: ['You'] }] } });
-  S.stash = null; adopt(g); S.editing = 'l1'; S.detached = false; writeState(); syncChip();
+  S.stash = null; adopt(g); S.editing = 'l1'; S.detached = false; writeState(); syncChip(); listIsGames();
   toast(`“${lvl.name}” is now level 1-1 of ${g.title}`, 'good', 2600);
   if (!o.stay) openGameBoard(ed);
   return g;
@@ -409,7 +412,7 @@ function onBoardKey(e) {
   const t = e.target; const typing = t && (/INPUT|TEXTAREA|SELECT/.test(t.tagName) || t.isContentEditable);
   if (!S.root?.isConnected || S.root.classList.contains('gb-hidden')) return;
   // the game front end (Preview) or another overlay owns the keys
-  if (appOf()?.mode === 'play') return;
+  if (appOf()?.mode === 'play' || edOf()?.ui?.modal?.open) return;
   if (typing) { if (e.code === 'Escape') { e.stopPropagation(); t.blur(); } return; }
   e.stopPropagation();
   const ctrl = e.ctrlKey || e.metaKey;
@@ -636,7 +639,7 @@ function addLevelMenu(anchor, w) {
     ...levelStarters().map((t) => mi(t.icon, t.label, () => addLevelTo(w.id, t.build({ name: uniqueName(t.id === 'pad' ? 'New Level' : t.label), seed, themeIndex: g.worlds.indexOf(w) }), 'Add ' + t.label), { sub: t.blurb })),
     mi('import', 'From a code or file…', () => openImportDialog({ mode: 'intoGame', target: { gameTitle: g.title, worldName: w.name, onLevel: (lvl) => addLevelTo(w.id, { ...lvl, name: uniqueName(lvl.name || 'Imported level') }, 'Add imported level') } }), { sub: 'Paste a level code, or open a .toybox file' }),
     !curIsGame && cur?.parts?.length ? msep('From the editor') : null,
-    !curIsGame && cur?.parts?.length ? mi('pencil', `“${cur.name}” (in the editor now)`, () => { const id = addLevelTo(w.id, cur, 'Add editor level'); if (id) { S.editing = id; S.detached = false; S.stash = null; writeState(); syncChip(); render(); } }, { sub: 'It becomes part of the game' }) : null,
+    !curIsGame && cur?.parts?.length ? mi('pencil', `“${cur.name}” (in the editor now)`, () => { const id = addLevelTo(w.id, cur, 'Add editor level'); if (id) { S.editing = id; S.detached = false; listIsGames(); S.stash = null; writeState(); syncChip(); render(); } }, { sub: 'It becomes part of the game' }) : null,
     slots.length ? msep('From my saved levels') : null,
     ...slots.map(([name, v]) => mi('folder', name, () => { const l = v.level; if (!l) return toast('That save cannot be read', 'bad'); addLevelTo(w.id, { ...clone(l), name: uniqueName(l.name || name) }, 'Add saved level'); }, { sub: `${v.count ?? v.level?.parts?.length ?? 0} parts` })),
     levelIds(g).length ? msep('Duplicate of') : null,

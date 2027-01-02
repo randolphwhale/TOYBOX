@@ -3,7 +3,7 @@
 // coins (+1% top speed each), weight, wall scrape and off-road slowdown. Not an Entity: the owner (rival entity) shares `pos`.
 //   new SimKart(owner, ctx, {stats, weight}) ; step(dt, ctl, env) with ctl = {steer -1..1, throttle 0..1, brake 0..1, drift, hop}
 //   env = {top (m/s, class and coins applied), track?, offroad (0..1 extra slow), grip (0..1)}; boost(k, t, src); hitReact(kind) -> bool
-//   fields: speed, yaw, airborne, driftDir, charge, tier (0..3), boostK, boostT, hitKind, hitT, frozen, spinVis
+//   fields: speed, yaw, airborne, driftDir, charge, tier (0..3), boostK, boostT, hitKind, hitT, frozen
 import * as THREE from 'three';
 import { clamp, approach, wrapAngle, damp } from '../../../core/math.js';
 import { BOOST, HIT, INVULN_AFTER_HIT } from './data.js';

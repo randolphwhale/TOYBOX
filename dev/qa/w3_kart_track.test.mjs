@@ -31,7 +31,7 @@ const btn = () => ({ pressed: false, held: false, released: false });
 const defs = K.default; const ribbons = defs.filter((d) => d.kartTrack), props = defs.filter((d) => d.kit === 'kart' && !d.kartTrack && d.id !== 'kart_racer');
 metrics.defs = defs.length; metrics.ribbonPieces = ribbons.length; metrics.propPieces = props.length; metrics.bodies = K.KART_BODIES.length; metrics.wheels = K.KART_WHEELS.length; metrics.kites = K.KART_KITES.length;
 check(defs.length >= 120, `only ${defs.length} kart track defs (want >= 120)`);
-check(defs.every((d) => /^(kt_|kart_)/.test(d.id) || d.palette), 'a def id does not start with kt_ / kart_');
+check(defs.every((d) => /^(kt_|kart_)/.test(d.id) || ['ladmobile', 'lassmobile'].includes(d.id)), 'unexpected kart or track piece id');
 check(K.KART_BODIES.length >= 20 && K.KART_WHEELS.length >= 12 && K.KART_KITES.length >= 8, 'kart customisation counts');
 let badGeo = 0, noSock = 0, tris = 0;
 for (const d of defs) {
@@ -156,7 +156,7 @@ const run = (w, n, fn) => { for (let i = 0; i < n; i++) { if (fn && fn(i) === fa
   const owner = { pos: new THREE.Vector3(...K.localToWorld(T.segs[0].part, [3, K.DECK_Y, 10])), yaw: 0 };
   const b = P.createBody(owner, w.ctx, { ai: true, weight: 5 });
   for (let i = 0; i < 180; i++) b.step(1 / 60, { steer: 0, throttle: 1, brake: 0, drift: false, hop: false }, { top: 20 });
-  const ok = ['speed', 'yaw', 'airborne', 'driftDir', 'tier', 'boostT', 'hitKind', 'invulnT', 'spinVis', 'tumble', 'steerVis', 'slipVis', 'hopT'].every((f) => f in b) && typeof b.boost === 'function' && typeof b.hitReact === 'function' && typeof b.respawnAt === 'function';
+  const ok = ['speed', 'yaw', 'airborne', 'driftDir', 'tier', 'boostT', 'hitKind', 'invulnT', 'steerVis', 'slipVis', 'hopT'].every((f) => f in b) && typeof b.boost === 'function' && typeof b.hitReact === 'function' && typeof b.respawnAt === 'function';
   metrics.rival = { speed: +b.speed.toFixed(1), mode: b.mode };
   check(ok && b.mode === 'track' && b.speed > 15, `rival body contract (mode ${b.mode}, speed ${b.speed.toFixed(1)})`);
   check(b.hitReact('spin') && b.hitKind === 'spin' && !b.hitReact('spin'), 'hitReact / invulnerability');
