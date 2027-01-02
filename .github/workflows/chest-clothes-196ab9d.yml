@@ -1,0 +1,31 @@
+name: Verify chest-clothes-196ab9d
+on:
+  push:
+    branches: ['checks/chest-clothes-196ab9d']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - name: Regenerate and compare the manifests
+        run: |
+          node dev/build/manifest.mjs
+          git diff --stat -- src/franchises
+          git diff --exit-code --quiet -- src/franchises src/packs
+      - name: Check the pieces
+        if: success() || failure()
+        run: |
+          export NODE_PATH="$PWD/node_modules"
+          rc=0
+          git show 5204ea74:dev/qa/successor/chestClothes.test.mjs > dev/qa/successor/chestClothes.test.mjs || rc=1
+          node dev/qa/successor/chestClothes.test.mjs || rc=1
+          exit "$rc"
