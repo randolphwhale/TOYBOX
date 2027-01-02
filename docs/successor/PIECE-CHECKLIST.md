@@ -29,6 +29,7 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 
 ## 2. Look
 
+- [ ] From far off and low down, the ground reaches the foot of everything that stands on it. [check: farGround, by eye]
 - [ ] Give land and roads texture and lighting that run well on a modest laptop. Keep lines and patterns crisp and whole along bends and into the distance. [by eye]
 - [ ] It looks like a **3DS game published by Nintendo**: Mario Kart DS, Mario Galaxy, Mario 3D Land and Animal Crossing: New Leaf. Much less Wind Waker than before. [by eye]
 - [ ] **The right amount.** A few things, each designed and finished well. w turned down round 1 as "too detailed", and round 2 as "phone game stuff, almost as if made out of playdoh, in some cases even simplified compared to their legacy equivalents". Follow `successor/remodel/CRAFT.md` in the shared folder. The approved pieces show the right amount: Wobbler, wooden crate and sword, Spring Pad, Locked Door, Ladmobile, the Baker, the trees. [by eye]
