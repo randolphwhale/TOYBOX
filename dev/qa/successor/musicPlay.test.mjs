@@ -31,6 +31,9 @@ const button = (text) => ev((text) => [...document.querySelectorAll('#music-room
 const exported = () => ev(() => { const s = app.store.getLevel().ext.songs.tune1; return s; });
 try {
   await test('the real recordings (ten of them) are fetched and sound as soon as they are asked for', async () => {
+    // Use the same small level as the Music Room checks. Rendering the default level's
+    // water on a software renderer can stall the analyser between samples.
+    await load([]);
     const loud = await ev(async () => { const { S, engine: E } = __tbAudio, c = S.ctx, out = {}, wait = (ms) => new Promise((r) => setTimeout(r, ms));
       for (const v of ['violin', 'cat', 'kazoo', 'rubber_duck', 'choir', 'flute', 'bell', 'tuba', 'harp', 'organ']) { const an = c.createAnalyser(), g = c.createGain(); an.fftSize = 2048; g.connect(an); an.connect(S.musicSum); let m = 0; // a struck note or a word that would come too late is left out, so it is asked for again, as a player would
         for (let i = 0; i < 70 && m < 0.05; i++) { if (i % 20 === 0) E.playVoice(v, g, c.currentTime + 0.05, 440, 4, 0.3); await wait(50); const b = new Float32Array(2048); an.getFloatTimeDomainData(b); for (const x of b) m = Math.max(m, Math.abs(x)); } out[v] = m; } return out; });
