@@ -308,6 +308,9 @@ export function createWater(ctx) {
     },
     frameUpdate(dt) {
       fx.frameUpdate(dt);
+    },
+    // once the camera stands where the picture is taken from (World.js): under another gravity it is only turned and moved there after the other systems
+    afterCamera(dt) {
       const cam = deps.camera;
       for (const b of W.bodies) { try { b.frameUpdate?.(dt, cam); } catch (e) { /* */ } }
       if (!cam || !deps.scene) return;

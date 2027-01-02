@@ -874,6 +874,7 @@ export class World {
     this._frameSystems(dt); // e.g. the director drives / blends the camera after ThirdPersonCamera
     if(!eyes)this.gravity?.camera(dt);
     this.ctx.kits?.view?.afterCamera?.();
+    try { this.ctx.water?.afterCamera?.(dt); } catch (e) { console.error(e); } // whether the camera is under water, and the view from there
     this._joins?.reveal(this.deps.camera);
     // These meshes are siblings of the player, so sample them only after
     // the final scene-space pose, view correction and camera are known.
