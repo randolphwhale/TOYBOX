@@ -1,0 +1,66 @@
+name: Verify water-render-ef2a329
+on:
+  push:
+    branches: ['checks/water-render-ef2a329']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - name: Regenerate and compare the manifests
+        run: |
+          node dev/build/manifest.mjs
+          git diff --stat -- src/franchises
+          git diff --exit-code --quiet -- src/franchises
+      - name: Build and prepare the browser on GitHub
+        run: |
+          PUPPETEER_SKIP_DOWNLOAD=1 npm i --no-save puppeteer@24.43.1 playwright@1.63.0
+          npx playwright install --with-deps chromium
+          echo "PUPPETEER_EXECUTABLE_PATH=$(node -p "require('playwright').chromium.executablePath()")" >> "$GITHUB_ENV"
+          mkdir -p /tmp/earlier
+          git archive e68edb9ea4597c8c345cf9f3a288a4f3b66800d9 | tar -x -C /tmp/earlier
+          ln -s "$PWD/node_modules" /tmp/earlier/node_modules
+          (cd /tmp/earlier && npx vite build --outDir /tmp/qa/dry)
+          npx vite build --outDir /tmp/qa/wet
+          cat >timing.mjs <<'ENDTIME'
+          import {openApp, sleep} from './dev/qa/lib.mjs';
+          for(const build of ['dry','wet']){
+            const {pg,errors,close}=await openApp('/tmp/qa/'+build,{width:1100,height:700});
+            try {
+              await pg.keyboard.press('ShiftLeft');
+              for(const stage of ['default','plain','pond']){
+                if(stage!=='default'){
+                  await pg.evaluate(stage=>{
+                    const p=(type,pos,scale=[1,1,1])=>({id:type,type,pos,scale,rot:0,yaw:0,props:{}});
+                    app.store.load({version:1,name:'test',settings:{sky:'day'},parts:[p('start',[0,.1,0]),p('terrain_block',[0,-1,0],[6,1,6]),...(stage==='pond'?[p('water',[0,0,6],[2,1,2])]:[])]});app.editor.clearSelection()
+                  },stage);
+                }
+                await sleep(2000);
+                const m=await pg.evaluate(async()=>{
+                   const next=()=>new Promise(resolve=>requestAnimationFrame(t=>resolve(t)));
+                   const times=[];let start=await next(),t=start;
+                   for(let i=0;i<18 && t-start<18000;i++){let a=await next();times.push(Math.round(a-t));t=a}
+                   return [times.sort((a,b)=>a-b)[Math.floor(times.length/2)],times.length,app.renderer.info.render.calls,app.renderer.domElement.width,app.mode];
+                });
+                console.log('FRAME',build,stage,JSON.stringify(m));
+              }
+              console.log('ERRORS',errors);
+            }finally{await close()}
+          }
+          ENDTIME
+      - name: Check the pieces
+        env: { QA_DIST: /tmp/qa/dist }
+        run: |
+          export NODE_PATH="$PWD/node_modules"
+          rc=0
+          node timing.mjs || rc=1
+          exit "$rc"
