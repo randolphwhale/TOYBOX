@@ -1,0 +1,43 @@
+name: Verify kart-audio-checks-d18527f
+on:
+  push:
+    branches: ['checks/kart-audio-checks-d18527f']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - name: Regenerate and compare the manifests
+        run: |
+          node dev/build/manifest.mjs
+          git diff --stat -- src/franchises
+          git diff --exit-code --quiet -- src/franchises
+      - name: Check the pieces
+        if: success() || failure()
+        run: |
+          export NODE_PATH="$PWD/node_modules"
+          rc=0
+          sed '/lass\.tier > 0/i console.log("DRIFT new", {lad:lad.tier, lass:lass.tier, difference:lad.tier-lass.tier, extraBoost:lass.boost-lad.boost});' dev/qa/successor/ownKarts.test.mjs > dev/qa/successor/measure-sparks.mjs && node dev/qa/successor/measure-sparks.mjs || rc=1
+          mkdir -p /tmp/previous && git archive d2b08578ee87f3f946872b7e1c94b02dec942fbd | tar -x -C /tmp/previous && ln -s "$PWD/node_modules" /tmp/previous/node_modules && (cd /tmp/previous && sed '/lass\.tier > 0/i console.log("DRIFT previous", {lad:lad.tier, lass:lass.tier, difference:lad.tier-lass.tier, extraBoost:lass.boost-lad.boost});' dev/qa/successor/ownKarts.test.mjs > dev/qa/successor/measure-sparks.mjs && node dev/qa/successor/measure-sparks.mjs) || rc=1
+          node dev/qa/successor/kartHits.test.mjs || rc=1
+          node dev/qa/successor/kartStats.test.mjs || rc=1
+          node dev/qa/successor/newKart.test.mjs || rc=1
+          node dev/qa/successor/newKartFlow.test.mjs || rc=1
+          node dev/qa/successor/newKartPipe.test.mjs || rc=1
+          node dev/qa/successor/newKartTunnel.test.mjs || rc=1
+          node dev/qa/successor/ownKarts.test.mjs || rc=1
+          node dev/qa/successor/road.test.mjs || rc=1
+          node dev/qa/successor/ownGame.test.mjs || rc=1
+          node dev/qa/successor/soundNames.test.mjs || rc=1
+          node dev/qa/p3_kart.mjs || rc=1
+          node dev/qa/w3_kart_track.test.mjs || rc=1
+          exit "$rc"
