@@ -39,7 +39,7 @@ export function createHeroHits(ctx) {
     for (const f of [...(ctx.world?.entitiesInRadius?.(at, r, (x) => x !== e && isFoe(x) && !x.dead && !x.dying && !x.inactive) || [])]) { try { f.onHit?.({ kind: 'blunt', damage: heroPower(ctx, { kind: 'stomp' }), powered: true, from: ctx.player, knock: 4, dir: f.pos.clone().sub(at).setY(0).normalize() }, ctx); } catch (er) { console.error('[ring]', er); } }
   }
   ctx.hitHooks.push(hook);
-  on('enemyDied', (p) => { if (isFoe(p?.entity) && ctx.player && !ctx.player.dead && ctx.game && ctx.game.hearts < ctx.game.maxHearts && chance(ctx, total(ctx, 'spoils'))) { ctx.game.heal(1); ctx.audio?.play?.('heart'); } });
+  on('enemyDied', (p) => { if (isFoe(p?.entity) && ctx.player && !ctx.player.dead && ctx.game && ctx.game.hearts < ctx.game.maxHearts && chance(ctx, total(ctx, 'spoils'))) { ctx.game.heal(1); ctx.audio?.play?.('heal'); } });
   on('respawn', () => { if (ctx.player) ctx.player._gotUp = false; });
   return {
     rewindSkip: true,
