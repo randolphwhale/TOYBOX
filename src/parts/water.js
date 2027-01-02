@@ -114,7 +114,7 @@ const waterPoly = {
 // floating ball / pill
 const blobShape = (part) => (P(part).shape === 'pill' ? 'pill' : 'sphere');
 const waterBlob = {
-  id: 'water_blob', category: 'water', label: 'Water Blob', description: 'A floating ball of water you swim through freely, with no gravity. Leap out to the next one; give it motion to make it drift.',
+  id: 'water_blob', category: 'water', label: 'Water Blob', description: 'A floating ball of water to swim in. Lad stays in it until you hop or dash out. The next one can be 5 m away for a hop or a level dash, 8 m for a dash with jump held; give it motion to make it drift.',
   size: [4, 4, 4], scaleMode: 'xyz', scaleLimits: SCALE_LIMITS,
   props: { shape: sel('Shape', ['sphere', 'pill'], 'sphere', 'Ball, or a long pill (scale to stretch either into an oval)'), ...LOOK, swim: MODE('free'), wobble: num('Wobble', 0.4, 0, 1.5, 0.05, 'How much the surface jiggles'), ...FLOW, ...LEVEL },
   buildMesh: (part, kit) => {
@@ -145,7 +145,7 @@ function tubeSpec(part) {
   return { pts, r, closed, curve: tubeCurve(pts, closed) };
 }
 const waterTube = {
-  id: 'water_tube', category: 'water', label: 'Water Tube', description: 'A tube of water swept along a path: arches, loops, spirals and rings floating in the air. Swim through it freely; add a flow to ride it.',
+  id: 'water_tube', category: 'water', label: 'Water Tube', description: 'A tube of water swept along a path: arches, loops, spirals and rings floating in the air. Swim through it freely; add a flow to ride it and be poured out at its end.',
   size: [4, 6, 12], scaleMode: 'uniform', scaleLimits: SCALE_LIMITS,
   measures: (part) => (P(part).preset === 'custom' && P(part).pts?.length ? { x: 'radius' } : { x: 'radius', y: { prop: 'rise', signed: true }, z: 'span' }),
   props: {
@@ -179,7 +179,7 @@ const waterTube = {
 // level-wide sea
 class SeaBody extends WaterBody {
   constructor(part, ctx) {
-    super(part, ctx, { kind: 'sea', mode: modeOf(part, 'pool'), levelKind: 'offset', full: 0, drainDepth: 12 });
+    super(part, ctx, { kind: 'sea', mode: modeOf(part, 'pool'), levelKind: 'offset', full: 0, drainDepth: 12 }); this.noLod = true; // it lies all round: it must not vanish when its buoy is far away
     this.amp = Math.max(0, fin(P(part).tideAmp, 0)); this.period = Math.max(4, fin(P(part).tidePeriod, 40)); this.wave = 0; this._t = 0;
   }
   tick(dt) {

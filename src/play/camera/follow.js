@@ -25,9 +25,10 @@ export function climbKindOf(p) {
   if (CLIMB_KINDS.includes(p?.state)) return p.state;
   return null;
 }
+const SMALL_WATER = 3.6; // m, half its longest side
 export function swimKindOf(p) {
   const wm = p?.water?.mode || p?.swimMode || p?.body?.water?.mode;
-  if (wm === 'blob') return 'under';
+  if (wm === 'blob') return p.water?.size <= SMALL_WATER ? 'surface' : 'under'; // a small ball of water: the view stays outside it, as steady as on land
   const sc = p?.scale || 1;
   if (p?.underwater || p?.isDiving) return 'under';
   if (Number.isFinite(p?.waterSurface) && p.pos.y + 1.3 * sc < p.waterSurface - 0.35) return 'under';
@@ -149,11 +150,11 @@ export class Follow {
     };
     if (cls !== 'ground') this._ground = false;
     if (cls === 'dead') { if (p.deathReason === 'fall' || p.pos.y < (world?.killY ?? -1e9) + 4) { target = this.rawY; st = 0; } else target = feet; }
-    else if (free) { target = feet; st = 0.1; }
+    else if (free) { target = feet; st = cls === 'swim' && Math.abs(vy) < 0.4 ? 0.3 : 0.1; } // the lens does not bob with a swimmer
     else if (cls === 'ground') { const g = this._groundLock(dt, p, feet, off, outside); target = g.target; st = g.st; }
     else if (cls === 'vehicle') { target = feet; st = 0.07; }
     else if (cls === 'swim') {
-      if (swimKindOf(p) === 'under') { target = feet; st = 0.1; }
+      if (swimKindOf(p) === 'under') { target = feet; st = Math.abs(vy) < 0.4 ? 0.3 : 0.1; } // the lens does not bob with him
       else { target = Number.isFinite(p.waterSurface) ? p.waterSurface - 1.0 * sc - 0.2 : feet; st = settle(0.3); }
     } else if (cls === 'climb') { target = feet; st = 0.1; } // ladders, poles, nets, ropes: real vertical travel
     else if (this.wallChain) { target = feet; st = 0.12; } // wall-jump shafts

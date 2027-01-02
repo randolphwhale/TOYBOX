@@ -25,6 +25,7 @@
 //   action(args)  rule action waterLevel: {group|target|name, value: relative metres | mark | 'drain' | 'fill' | '+2' | 'next',
 //                 y?: absolute world height, seconds|time?}; also {do:'drain'}. Returns bodies affected.
 //   tint (0..1 camera submersion, eased), update(dt), frameUpdate(dt), dispose() }
+//   edges: where the water ends for a swimmer, whatever its shape and whichever way is up (edge.js)
 // underwaterTint(ctx, cameraPos) -> 0..1 (how submerged the camera is)
 // Player hand-off (Feel stream, src/play/player/swim.js): swim.js reads body.water and applies current + vel itself and sets
 // player.handlesWaterFlow = true (a player with a swimSub field, i.e. swim.js installed, counts too); otherwise this system carries a swimming player with the water's velocity and currents
@@ -33,12 +34,16 @@ import * as THREE from 'three';
 import { WATER_MODES, WATER_SHAPES } from '../core/constants.js';
 import { createWaterFx } from './fx.js';
 import { createUnderwater } from './underwater.js';
+import { createDive } from './dive.js';
+import { LOOK, dip } from './look.js';
 import { liquidOf } from './render.js';
+import { createEdges } from './edge.js';
 
 const fin = (v, d) => (v !== null && v !== '' && v !== undefined && Number.isFinite(+v) ? +v : d);
 const V3 = () => ({ x: 0, y: 0, z: 0 });
 const _l = [0, 0], _q = [0, 0];
 const _v = new THREE.Vector3(), _n = new THREE.Vector3(), _p = new THREE.Vector3();
+const UP = new THREE.Vector3(0, 1, 0), turnTo = new THREE.Quaternion();
 const _cs = { dist: 0, n: { x: 0, y: 1, z: 0 } };
 export const LIQUID_DRAG = { water: 0, goo: 0.6, fizz: 0, ink: 0.15, soup: 0.3, lava: 0 };
 
@@ -134,7 +139,7 @@ function sampleImpl(ctx, pos, out, opts, col = ctx?.world?.collision) {
     o.dist = typeof nc.sdf === 'function' ? Math.max(0, -nc.sdf(pos.x, pos.y, pos.z)) : Math.max(0, o.depth);
   } else { o.exitNormal.x = 0; o.exitNormal.y = 1; o.exitNormal.z = 0; o.dist = Math.max(0, o.depth); }
   if (typeof best.velocityAt === 'function') best.velocityAt(pos.x, pos.z, _v); else _v.copy(best.vel || _v.set(0, 0, 0));
-  const bw = o.body?.velW; if (bw && _v.lengthSq() < 1e-8 && bw.lengthSq() > 1e-8) _v.copy(bw);
+  const bw = o.body?.velW; if (bw && bw.lengthSq() > 1e-8) { if (best.vel) _v.sub(best.vel); _v.add(bw); } // measured over whole frames: the collider's own is doubled in one substep and 0 in the next
   o.vel.x = _v.x; o.vel.y = _v.y; o.vel.z = _v.z;
   const cc = o.mode === 'blob' && deep ? deep : best;
   if (typeof cc.currentWorld === 'function') cc.currentWorld(_v); else _v.set(0, 0, 0);
@@ -157,7 +162,7 @@ export function createWater(ctx) {
   const col = ctx?.world?.collision || null;
   const deps = ctx?.worldRef?.deps || {};
   const fx = createWaterFx(ctx);
-  let uw = null; // created lazily on the first render frame (needs the real camera + scene)
+  let uw = null; let dive = null; // the view under the successor's water // created lazily on the first render frame (needs the real camera + scene)
   const S = { k: 0, surf: null, tint: new THREE.Color(), deep: new THREE.Color(), glow: 0 };
   const track = new Map(); // body -> {in, t}
   const tmp={},point=new THREE.Vector3(),dir=new THREE.Vector3(),chest=new THREE.Vector3();
@@ -198,10 +203,27 @@ export function createWater(ctx) {
     if (W.zones.length && b.pos) addZones(W.zones, b.pos.x, b.pos.y + (b.height || 1.6) * 0.5, b.pos.z, w);
   }
 
+  // Water too thin to swim in: he runs through it as on land, and it splashes. A crown of drops and a ring where he steps or lands in it, drops and a ring at
+  // every stride, and now and then a faint ring while he stands in it
+  const foot = new THREE.Vector3(), low = {}, spot = new THREE.Vector3();
+  function wade(p, tr, up, dt) {
+    const k = p.scale || 1, s = p.mounted || p.riding ? null : sampleWater(ctx, foot.copy(p.pos).addScaledVector(up, 0.04 * k), low), was = tr.feet; if (!s || s.liquid === 'lava') { if (was && p.vel) { const out = point.copy(p.vel).dot(up); if (out > 2) { wet(was.at, was.normal, was.fresh, 0.34, 6, 1.2, k); p._audio?.('water_step', { pitch: 1.1, volume: 0.8 }); } } tr.feet = null; return; }
+    const at = surfacePoint(s, foot, was?.at || new THREE.Vector3()), fresh = !!s.body?.cfg?.fresh, normal = (was?.normal || new THREE.Vector3()).copy(s.exitNormal), v = point.copy(p.vel || _v.set(0, 0, 0)).sub(s.vel), down = -v.dot(normal), run = v.projectOnPlane(normal).length();
+    if (!was && !p.grounded && s.mode === 'pool' && s.surfaceY - s.bottomY > 1.05 * k) { tr.drop = Math.max(tr.drop || 0, down); return; } // on his way into deep water (swim.js has the sound of that), or down to a floor that stands high in it
+    if (!was) { const hit = Math.min(1, Math.max(0, down, tr.drop || 0) / 14); tr.drop = 0; wet(at, normal, fresh, 0.34 + 0.5 * hit, 5 + Math.round(hit * 12), 1.4 + 2.4 * hit, k); p._audio?.(...(hit > 0.3 ? ['splash', { pitch: 1.5 - 0.3 * hit, volume: 0.25 + 0.45 * hit }] : ['water_step', { volume: 0.8 }])); tr.feet = { at, normal, fresh, gone: 0, still: 0, side: 1 }; return; }
+    was.fresh = fresh; if (run > 0.6) { was.still = 0; was.gone += run * dt; } else was.still += dt;
+    const stride = (0.75 + 0.05 * run) * k; // longer steps when he runs
+    if (was.gone > stride) { was.gone = 0; was.side = -was.side; const q = Math.min(1, run / 9); spot.crossVectors(normal, v).normalize().multiplyScalar(0.13 * k * was.side).add(at); wet(spot, normal, fresh, 0.22 + 0.14 * q, 2 + Math.round(5 * q), 0.9 + 1.5 * q, k); p._audio?.('water_step', { pitch: 1 + 0.03 * was.side, volume: 0.45 + 0.45 * q }); }
+    else if (was.still > 1.3) { was.still = 0; if (fresh) dip(at, 0.2); else fx.ring(at, normal, 0.28 * k, 0.3); }
+  }
+  function wet(at, normal, fresh, ring, count, speed, k) {
+    if (fresh) dip(at, ring * k); else fx.ring(at, normal, ring * k, 0.5);
+    ctx.particles?.burst?.('splash', at, { count, speed, size: Math.min(1.3, Math.max(0.35, 0.62 * k)), noRing: true, frame: turnTo.setFromUnitVectors(UP, _n.copy(normal).normalize()).clone() });
+  }
   const W = {
     name: 'water', bodies: [], zones: [], fx, tint: 0,
-    sample,
-    add(b) { if (b && !W.bodies.includes(b)) W.bodies.push(b); return b; },
+    sample, edges: createEdges(col, () => ctx.worldRef?.gravity?.inFrame || null),
+    add(b) { if (b && !W.bodies.includes(b)) W.bodies.push(b); ctx.audio?.fetchFor?.('splash'); return b; },
     remove(b) { const i = W.bodies.indexOf(b); if (i >= 0) W.bodies.splice(i, 1); track.delete(b); },
     addZone(z) { if (z && !W.zones.includes(z)) W.zones.push(z); return () => { const i = W.zones.indexOf(z); if (i >= 0) W.zones.splice(i, 1); }; },
     find(name) {
@@ -269,13 +291,15 @@ export function createWater(ctx) {
       }
       if(!!s!==tr.in){
         const speed=p.vel?Math.abs(point.copy(p.vel).sub(tr.vel).dot(tr.normal)):4;
+        if(s)tr.fresh=!!s.body?.cfg?.fresh; fx.own=!!tr.fresh; if(tr.fresh)dip(tr.at,.45+speed*.035); // a ring of flecks on the water itself
         fx.splash(tr.at,tr.normal,speed,tr.liquid,p.scale||1);
         tr.in=!!s;
       }
       if (s && p.vel) { // wake rings while swimming at the surface
         const hs = point.copy(p.vel).sub(tr.vel).projectOnPlane(tr.normal).length();
-        if (s.mode === 'pool' && s.depth < H * 0.9 && hs > 1.5 && (tr.wake -= dt) <= 0) { tr.wake = 0.32; fx.ring(tr.at,tr.normal,.32,.45); }
+        if (s.mode === 'pool' && s.depth < H * 0.9 && hs > 1.5 && (tr.wake -= dt) <= 0) { tr.wake = s.body?.cfg?.fresh ? 0.26 : 0.32; if (s.body?.cfg?.fresh) dip(tr.at, .3); else fx.ring(tr.at,tr.normal,.32,.45); }
       }
+      if (!s) wade(p, tr, up, dt); else { tr.feet = null; tr.drop = 0; }
       // carry a swimming hero with moving water and currents until swim.js takes over (player.handlesWaterFlow)
       if (s && !p.handlesWaterFlow && !('swimSub' in p) && !p.mounted && (p.state === 'swim' || p.isSwimming)) {
         const vx = s.vel.x + s.current.x, vz = s.vel.z + s.current.z, vy = s.vel.y + s.current.y;
@@ -284,6 +308,9 @@ export function createWater(ctx) {
     },
     frameUpdate(dt) {
       fx.frameUpdate(dt);
+    },
+    // once the camera stands where the picture is taken from (World.js): under another gravity it is only turned and moved there after the other systems
+    afterCamera(dt) {
       const cam = deps.camera;
       for (const b of W.bodies) { try { b.frameUpdate?.(dt, cam); } catch (e) { /* */ } }
       if (!cam || !deps.scene) return;
@@ -304,12 +331,18 @@ export function createWater(ctx) {
       S.k += (want - S.k) * Math.min(1, dt * rate);
       if (surf != null) S.k = want;
       S.surf = surf; W.tint = S.k;
+      const fresh = !!s?.body?.cfg?.fresh, hero = ctx.player;
+      // the insides of water are only drawn for an eye inside: of that one hanging body, or of every pool, for they can lie side by side
+      for (const b of W.bodies) { const q = b.object3D?.userData?.water; if (!q?.fresh) continue; if (!dive) dive = createDive({ scene: deps.scene, camera: cam }); if (q.inner) q.inner.visible = fresh && want > 0 && (b === s.body || (s.mode !== 'blob' && b.water?.mode !== 'blob')); }
+      if (hero?.pos) { LOOK.hero.value.set(hero.pos.x, hero.pos.y, hero.pos.z, hero.scale || 1); LOOK.heroUp.value.set(0, 1, 0); if (hero.gravityFrame?.q) LOOK.heroUp.value.applyQuaternion(hero.gravityFrame.q); } // he keeps his own colours under water
+      if (fresh && !dive) dive = createDive({ scene: deps.scene, camera: cam });
+      LOOK.lens.value.z = fresh && want > 0 ? 1 : 0; if (dive) { dive.update(fresh ? { on: want > 0, surfaceY: s.mode === 'blob' ? null : s.surfaceY } : { on: false }); if (fresh) S.k = 0; }
       uw.update(dt, { k: S.k, surfaceY: surf, tint: S.tint, deep: S.deep, glow: S.glow, camY: _p.y, murk });
     },
     dispose() {
       if (col && col.onWater === hook) col.onWater = null;
       for (const off of W._offs || []) { try { off?.(); } catch (e) { /* */ } }
-      fx.dispose(); uw?.dispose(); uw = null;
+      fx.dispose(); uw?.dispose(); uw = null; dive?.dispose(); dive = null;
       W.bodies.length = 0; W.zones.length = 0; track.clear();
     },
   };

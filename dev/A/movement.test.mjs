@@ -395,8 +395,16 @@ const trace = (s, frames, fn) => { const seen = new Set(); let maxY = -99, maxZ 
   const r = trace(s, 300, (f, p, i) => { i.move.z = f < 30 ? 1 : 0; tap(i, 'crouch', f, 60, 60); tap(i, 'jump', f, 150, 20); if (f === 200) i.press('jump'); tap(i, 'attack', f, 201); if (f === 230) i.release('jump'); if (p.swimSub === 'under') under = true; });
   ok(r.seen.has('swim') && under && r.maxY > 1.2 && !s.errs?.length, 'pool dive, swim dash, breach', `under ${under}, breach apex ${f2(r.maxY)} (surface 0)`); }
 { // blob: jump into a floating water sphere, swim through in 3D, leap out the far side
-  const s = world([...flat(), P('water_blob', [0, 1.2, 6], { scale: [1.5, 1.5, 1.5] })], [0, 0.05, 0]); settle(s, 10); let blob = false;
-  const r = trace(s, 300, (f, p, i) => { i.move.z = f < 60 || (f > 100 && f < 200) ? 1 : 0; tap(i, 'jump', f, 20, 30); if (f > 100 && f < 130) i.jump.held = true; if (f === 130) i.release('jump'); if (p.water?.mode === 'blob') blob = true; });
+  const s = world([...flat(), P('water_blob', [0, 1.2, 6], { scale: [1.5, 1.5, 1.5] })], [0, 0.05, 0]); settle(s, 10); let blob = false, stopped = false;
+  const r = trace(s, 300, (f, p, i) => {
+    i.move.z = f < 60 || (f > 100 && f < 200) ? 1 : 0; tap(i, 'jump', f, 20, 30);
+    if (f > 100 && f < 130) i.jump.held = true; if (f === 130) i.release('jump');
+    // Steady steering stops at the edge by default. A fresh press leaps out.
+    if (f === 150) stopped = p.state === 'swim' && p.swimHop;
+    tap(i, 'jump', f, 150, 10);
+    if (p.water?.mode === 'blob') blob = true;
+  });
+  ok(stopped, 'water blob stops at the edge before a new press');
   ok(blob && r.maxY > 5 && s.p.pos.z > 14 && s.p.grounded, 'water blob swim + exit leap', `blob ${blob}, apex ${f2(r.maxY)}, landed z ${f2(s.p.pos.z)}`); }
 { // wall-kick shaft: alternate wall jumps climb a 2 m wide shaft
   const s = world([...flat(), P('wallkick_shaft', [0, 0, 0], { props: { gap: 2, height: 10 } })], [0, 0.05, 0], 90); settle(s, 10);

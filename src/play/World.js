@@ -421,7 +421,7 @@ export class World {
       despawn: (e) => this.despawn(e),
       events: this.events,
       signals: this.signals,
-      audio: { play: (name, opts) => { try { deps.sfx?.play?.(name, opts || {}); } catch (e) {} }, engine: (on, opts) => { try { deps.sfx?.engine?.(on, opts); } catch (e) {} } },
+      audio: { play: (name, opts) => { try { deps.sfx?.play?.(name, opts || {}); } catch (e) {} }, engine: (on, opts) => { try { deps.sfx?.engine?.(on, opts); } catch (e) {} }, fetchFor: (name) => { try { deps.sfx?.fetchFor?.(name); } catch (e) {} } },
       particles: { burst: (kind, pos, opts) => { try { if (pos) deps.particles?.burst?.(kind, pos.isVector3 ? pos : new THREE.Vector3(...toArr3(pos)), opts || {}); } catch (e) {} } },
       game: this.game,
       camera: null,
@@ -878,6 +878,7 @@ export class World {
     this._frameSystems(dt); // e.g. the director drives / blends the camera after ThirdPersonCamera
     if(!eyes)this.gravity?.camera(dt);
     this.ctx.kits?.view?.afterCamera?.();
+    try { this.ctx.water?.afterCamera?.(dt); } catch (e) { console.error(e); } // whether the camera is under water, and the view from there
     this._joins?.reveal(this.deps.camera);
     // These meshes are siblings of the player, so sample them only after
     // the final scene-space pose, view correction and camera are known.

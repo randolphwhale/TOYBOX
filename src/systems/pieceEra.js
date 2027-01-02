@@ -11,7 +11,7 @@
 //   species: where the remade creature keeps its main colour, and which one it has as made
 //   word: the id is an ordinary word too, so only rules that bring in a piece are changed, not every text that says it
 //   gear: the weapon's own id, as starting gear, chests and rules name it: { from, to }
-export const PIECES_VERSION = 14;
+export const PIECES_VERSION = 15;
 const oldKind = (p) => ['pine', 'palm'].includes(p.props?.variant);
 const sized = (p) => !oldKind(p) && ('shape' in (p.props || {}) || 'height' in (p.props || {}));
 // colours a maker gave a legacy creature, kept by the colour they replaced, as colours of the remake: { new key: [old colours] }
@@ -19,6 +19,8 @@ const recolour = (keys) => (p) => {
   const L = p.props?.$look, old = { ...L?.colors, ...L?.palette }, now = {}; for (const [k, from] of Object.entries(keys)) { const c = from.map((h) => old[h] || old['#' + h]).find(Boolean); if (c) now[k] = c; }
   if (!Object.keys(now).length) return; const { colors, ...look } = L; p.props.$look = { ...look, palette: now };
 };
+// the colour of water was a setting, and is in Appearance now
+const tinted = (p) => { const c = p.props?.tint; if (/^#[0-9a-f]{6}$/i.test(c || '') && c.toLowerCase() !== '#3fb8ff') p.props.$look = { ...p.props.$look, palette: { ...p.props.$look?.palette, water: c } }; };
 export const SPLITS = [
   { v: 1, from: 'tree', to: 'land_tree', keep: oldKind, sure: sized, look: ['leaves', 'trunk'], drop: ['variant'], word: true },
   { v: 1, from: 'bush', to: 'land_bush', look: ['leaves'], word: true },
@@ -56,6 +58,8 @@ export const SPLITS = [
   { v: 13, from: 'fence', to: 'garden_fence', word: true, turn: (p) => { if (p.props?.pts) return; const [x, y] = [0, 1].map((k) => Math.abs(p.scale?.[k]) || 1); p.props = { ...p.props, pts: [[-x, 0, 0], [x, 0, 0]], lay: 'free', height: Math.min(60, Math.max(0.5, y)) }; p.scale = [1, 1, 1]; const c = p.props.$look?.palette?.fff3dc; if (c) p.props.$look = { ...p.props.$look, palette: { paint: c } }; } },
   { v: 14, from: 'npc_meadow_baker', to: 'npc_baker', turn: recolour({ smock: ['fff4e0', 'ffffff'], trousers: ['8a5a2e'], skin: ['ffd9b3'] }) },
   { v: 14, from: 'enemy_walker', to: 'wobbler', turn: recolour({ body: ['b05cff'], shoes: ['ff9a2e'], sprout: ['3fbf4f', '52d06a'] }), species: { keys: ['body'], orig: '#b566f0' } },
+  { v: 15, from: 'water', to: 'water_block', look: ['water'], turn: tinted, drop: ['tint'], word: true },
+  ...[['water_round', 'water_pond'], ['water_poly', 'water_lake'], ['water_sea', 'water_ocean'], ['water_blob', 'water_ball'], ['water_tube', 'water_pipe']].map(([from, to]) => ({ v: 15, from, to, look: ['water'], turn: tinted, drop: ['tint'] })),
 ];
 const BY_OLD = new Map(SPLITS.map((s) => [s.from, s]));
 const NEW_ONLY = /^land_(acorn|log|donut|cone|tree|bush)$/;
@@ -71,6 +75,8 @@ export function newestPart(p) { const s = BY_OLD.get(p?.type); if (s && !s.keep?
 // a species (parts/speciesRules.js) of a legacy creature, as one of its remake; the main colour of the remake has a place of its own
 export function nowKind(rec, when = () => true) { const s = BY_OLD.get(rec?.kind); return s?.species && when(s) ? { ...rec, ...s.species, kind: s.to } : rec; }
 export const newestId = (id) => BY_OLD.get(id)?.to || id;
+const BY_NEW = new Map(SPLITS.map((s) => [s.to, s.from]));
+export const oldestId = (id) => BY_NEW.get(id) || id; // for what works the same on both
 // pieces a part of the game brings in by itself (a box's own prizes, a recipe): a level made in legacy gets the legacy ones
 export const madeInLegacy = (level) => level?.settings?.pieces?.from === 'legacy';
 export const idFor = (id, level) => (madeInLegacy(level) ? id : newestId(id));

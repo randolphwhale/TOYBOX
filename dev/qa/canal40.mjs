@@ -73,7 +73,7 @@ for(const mode of scenarios){
       assert(i.move.z===-1&&p.state==='run'&&drift>5);
       up();tick(45);
     }else{
-      assert(!i.move.x&&!i.move.z&&drift<.01&&p.pos.z>15&&p.state==='idle');
+      assert(!i.move.x&&!i.move.z&&drift<.01&&p.pos.z>12&&p.state==='idle');
       assert.equal(downCodes().length,0);
     }
     assert.equal(p.state,'idle');

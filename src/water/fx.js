@@ -45,7 +45,7 @@ export function createWaterFx(ctx) {
       const frame=new THREE.Quaternion().setFromUnitVectors(up,_n.copy(normal||up).normalize());
       ctx.particles?.burst?.('splash',pos,{count:4+Math.round(impact*9),speed:1.3+2.5*impact,size,noRing:true,frame,
         color:liquid==='lava'?0xffa040:liquid==='goo'?0xa8f070:undefined});
-      this.ring(pos,normal,(.31+.26*impact)*size,.6+.35*impact);
+      if(!this.own)this.ring(pos,normal,(.31+.26*impact)*size,.6+.35*impact);
     },
     frameUpdate(dt) {
       for (const r of rings) {

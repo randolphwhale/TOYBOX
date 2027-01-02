@@ -27,7 +27,8 @@ const SETS = {
   wall: () => [slab(0, 16, 10, 60), slab(0, 9.4, 8, 3, 9, 9)],
   ledge: () => [slab(0, 6, 10, 26), slab(0, 9, 8, 6, 3.3, 3.3)],
   climb: () => [slab(0, 6, 10, 26), slab(0, 8.4, 8, 4, 5, 5), P('ladder', [0, 0, 6.1], [1, 5 / 4, 1])],
-  pool: () => [slab(0, -7, 14, 14, 0, 3), P('water', [0, -4.2, 11.8], [3.5, 4, 5.9]), slab(0, 12, 14, 24, -4.2, 1), slab(0, 27, 14, 8, 0, 3)],
+  pool: () => [slab(0, -7, 14, 14, 0, 3), P('water_block', [0, -4.2, 11.8], [3.5, 4, 5.9]), slab(0, 12, 14, 24, -4.2, 1), slab(0, 27, 14, 8, 0, 3)],
+  brink: () => [slab(0, -3, 14, 14, 0, 3), P('water_block', [0, -2, 6.5], [2.5, 5, 2.5]), slab(0, 14, 14, 20, -5, 1)], // water that reaches out over a drop
 };
 
 const KEYS = ['jump', 'crouch', 'action', 'dive', 'respawn', 'attack', 'spin', 'run', 'aim', 'cast', 'swap', 'drop', 'whistle', 'tiptoe'];
@@ -111,12 +112,13 @@ export const SHOWS = {
     yield* a.wait(0.3); a.tap('attack'); yield* a.wait(0.3); a.spin(); yield* a.wait(0.35); a.tap('attack'); yield* a.wait(1); } },
   climbLeap: { set: 'climb', *run(a) { a.go(1); yield* a.until(() => a.p.pos.y > 2, 2.5); a.go(0); yield* a.wait(0.25); a.go(-1); a.hold('jump'); yield* a.wait(0.3); yield* land(a); } },
   waterJump: { set: 'pool', *run(a) { a.go(1); yield* a.wait(2.2); a.hold('jump'); yield* a.wait(0.4); a.up('jump'); yield* a.wait(1.2); a.allUp(); } },
+  swimHold: { set: 'brink', *run(a) { a.go(1); yield* a.wait(3.2); a.allUp(); yield* a.wait(0.6); } },
   swimDash: { set: 'pool', *run(a) { a.go(1); yield* a.wait(0.9); a.hold('crouch'); yield* a.wait(0.8); a.up('crouch'); a.spin(); yield* a.wait(1.2); a.allUp(); yield* a.wait(0.3); } },
 };
 // the moment a move looks most like itself: [controller state or a test, frames after it starts]
 const SHOT = { bigPunch: ['bigpunch', 7], tornado: ['tornado', 24], bigKick: ['skykick', 9], slap: [(p) => !!p.punch?.def.quiet, 7], standKick: ['standkick', 8], burstKick: ['burstkick', 9], downPunch: ['downpunch', 12], flipKick: ['flipkick', 10], flyKick: ['flykick', 10], backKick: ['backkick', 10], runStop: ['brake', 9], sweepKick: ['sweep', 10], spinPunch: ['whirl', 13], slideKick: ['slidekick', 9], runPunch: ['runpunch', 8], grabFoe: [(p) => !!p.loadout?.carry?.item, 26], run: [(p) => p.sprinting, 12], punch: [(p) => !!p.punch, 5], punchCombo: [(p) => p.punch?.n === 3, 8], airPunch: [(p) => !!p.punch && !p.grounded, 5], weaponSpin: [(p) => p.state === 'spin' && !!p.loadout?.wantsAttack?.(), 9], jump: ['jump', 17], doubleJump: ['jump2', 15], tripleJump: ['jump3', 20], longJump: ['longjump', 15], flips: ['backflip', 12], roll: ['roll', 7], rollJump: ['longjump', 12], airJump: ['airjump', 7],
   airSpin: ['airspin', 5], dive: ['dive', 9], groundPound: ['pound', 12], poundJump: ['poundjump', 14], twirl: ['twirl', 20], spin: ['spin', 6], wallKick: ['walljump', 5], ledgeGrab: ['ledge', 14], climb: ['ladder', 30], climbLeap: [(p) => p.state !== 'ladder' && !p.grounded && p.pos.y > 1.5, 7],
-  swimDash: ['swim', 112], waterJump: [(p) => p.state !== 'swim' && p.pos.z > 6 && p.vel.y > 2, 7] };
+  swimDash: ['swim', 112], swimHold: ['swim', 90], waterJump: [(p) => p.state !== 'swim' && p.pos.z > 6 && p.vel.y > 2, 7] };
 const FROM_RUN = {
   *jump(a) { yield* TAKEOFF.jump(a); yield* fly(a); }, *tripleJump(a) { yield* TAKEOFF.triple(a); yield* fly(a); }, *longJump(a) { yield* TAKEOFF.longJump(a); yield* a.wait(0.16); a.up('jump'); },
   *flips(a) { yield* TAKEOFF.sideflip(a); yield* fly(a); }, *twirl(a) { yield* TAKEOFF.twirl(a); yield* fly(a); }, *airJump(a) { yield* TAKEOFF.airJump(a); yield* fly(a); },

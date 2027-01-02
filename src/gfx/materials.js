@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import './soundPixels.js';
 import { patchOccShader, markOccPatched, isOccPatched } from './occluderFade.js';
 // Stream D owns. Cached toon materials, procedural canvas textures and a shared animation clock.
 //

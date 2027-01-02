@@ -1206,7 +1206,11 @@ export function buildRecipe(rc, o) {
     zone(base, pos, scale) { const n = B.g(base); B.part('trigger_zone', pos, { name: n, color: 'teal' }, scale); return n; },
     sig(name) { return name || '~' + rc.name + ' ' + (outParts.length + 1); },
     v(name, spec) { vars[name] = spec; return name; },
-    part(type, pos, props = {}, scale = [1, 1, 1]) { if (o.rulesOnly || !o.registry?.getDef?.(type)) return; outParts.push(newestPart({ type, pos: [at[0] + pos[0], at[1] + pos[1], at[2] + pos[2]], rot: 0, yaw: 0, scale, props })); },
+    part(type, pos, props = {}, scale = [1, 1, 1]) {
+      if (o.rulesOnly) return;
+      const p = newestPart({ type, pos: [at[0] + pos[0], at[1] + pos[1], at[2] + pos[2]], rot: 0, yaw: 0, scale, props });
+      if (o.registry?.getDef?.(p.type)) outParts.push(p);
+    },
     rule(r) { const id = r.pairOf ? r.pairOf + 'b' : nextRuleId(allRules); const color = r.pairOf ? allRules.find((x) => x.id === r.pairOf)?.color : pickColour(allRules); const full = { id, name: '', color, once: r.once ?? (r.pairOf ? false : defaultOnce(r.when.on)), ...r }; allRules.push(full); outRules.push(full); return id; },
   };
   rc.build(B);

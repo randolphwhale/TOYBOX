@@ -25,6 +25,7 @@ const R = {
   switch: (o, t, p) => { tone(o, t, { type: 'square', f: 880 * p, dur: 0.04, vol: 0.12, filter: 3000 }); tone(o, t + 0.06, { type: 'square', f: 1320 * p, dur: 0.06, vol: 0.12, filter: 3000 }); },
   door: (o, t, p) => { noise(o, t, { dur: 0.5, vol: 0.12, type: 'bandpass', f: 300 * p, f2: 600, q: 2 }); tone(o, t, { type: 'triangle', f: 110 * p, f2: 150 * p, dur: 0.5, vol: 0.15 }); },
   splash: (o, t, p) => { noise(o, t, { dur: 0.4, vol: 0.3, type: 'bandpass', f: 1600 * p, f2: 400, q: 0.6 }); tone(o, t, { type: 'sine', f: 400 * p, f2: 900 * p, dur: 0.08, vol: 0.1 }); },
+  water_step: (o, t, p) => noise(o, t, { dur: 0.16, vol: 0.14, type: 'bandpass', f: 2200 * p, f2: 900, q: 0.5, attack: 0.008 }),
   cannon: (o, t, p) => { tone(o, t, { type: 'sine', f: 120 * p, f2: 35, dur: 0.45, vol: 0.32 }); noise(o, t, { dur: 0.45, vol: 0.27, f: 1400, f2: 90 }); },
   win: (o, t, p) => { const mel = [0, 4, 7, 12, 7, 12, 16, 19, 24]; mel.forEach((n, i) => tone(o, t + i * 0.11, { type: 'square', f: N(n) * p, dur: 0.2, vol: 0.1, filter: 3500 })); [0, 4, 7].forEach((n) => tone(o, t + 0.99, { type: 'triangle', f: N(n + 12) * p, dur: 1.0, vol: 0.12, vib: 4 })); },
   ui: (o, t, p) => tone(o, t, { type: 'triangle', f: 1000 * p, f2: 1300 * p, dur: 0.05, vol: 0.12 }),
