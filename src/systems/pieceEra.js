@@ -13,6 +13,8 @@
 export const PIECES_VERSION = 15;
 const oldKind = (p) => ['pine', 'palm'].includes(p.props?.variant);
 const sized = (p) => !oldKind(p) && ('shape' in (p.props || {}) || 'height' in (p.props || {}));
+// the colour of water was a setting, and is in Appearance now
+const tinted = (p) => { const c = p.props?.tint; if (/^#[0-9a-f]{6}$/i.test(c || '') && c.toLowerCase() !== '#3fb8ff') p.props.$look = { ...p.props.$look, palette: { ...p.props.$look?.palette, water: c } }; };
 export const SPLITS = [
   { v: 1, from: 'tree', to: 'land_tree', keep: oldKind, sure: sized, look: ['leaves', 'trunk'], drop: ['variant'], word: true },
   { v: 1, from: 'bush', to: 'land_bush', look: ['leaves'], word: true },
@@ -47,8 +49,8 @@ export const SPLITS = [
   { v: 12, from: 'kart_racer', to: 'ladmobile', keep: (p) => [['body', 'sprocket'], ['wheels', 'standard'], ['kite', 'standard']].some(([k, d]) => (p.props?.[k] ?? d) !== d),
     turn: (p) => { const c = { blue: '#2468e6', green: '#27a544', yellow: '#ffbe12', purple: '#9b6bff', orange: '#ff8a1f', pink: '#ff6fb5', teal: '#2fc6c0', white: '#f2f2f2', black: '#2b2d33' }[p.props?.paint]; if (c) p.props.$look = { ...p.props.$look, palette: { ...p.props.$look?.palette, shell: c } }; }, drop: ['body', 'wheels', 'kite', 'paint', 'number'] },
   // (13 and 14 belong to work on other branches)
-  { v: 15, from: 'water', to: 'water_block', word: true },
-  ...[['water_round', 'water_pond'], ['water_poly', 'water_lake'], ['water_sea', 'water_ocean'], ['water_blob', 'water_ball'], ['water_tube', 'water_pipe']].map(([from, to]) => ({ v: 15, from, to })),
+  { v: 15, from: 'water', to: 'water_block', look: ['water'], turn: tinted, drop: ['tint'], word: true },
+  ...[['water_round', 'water_pond'], ['water_poly', 'water_lake'], ['water_sea', 'water_ocean'], ['water_blob', 'water_ball'], ['water_tube', 'water_pipe']].map(([from, to]) => ({ v: 15, from, to, look: ['water'], turn: tinted, drop: ['tint'] })),
 ];
 const BY_OLD = new Map(SPLITS.map((s) => [s.from, s]));
 const NEW_ONLY = /^land_(acorn|log|donut|cone|tree|bush)$/;

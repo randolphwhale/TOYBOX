@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import waterDefs from './water.js';
 import { scaleOf } from '../gfx/partkit.js';
 import { waterSolid } from '../water/solid.js';
-import { polyContains, rectPts, circlePts, seaSurface } from '../water/render.js';
+import { polyContains, rectPts, circlePts, seaSurface, liquidOf } from '../water/render.js';
 import { bodyMaterials, setBed, rideBed, waterMesh, TONES, tonesOf } from '../water/look.js';
 import { bedMap, solidsAround } from '../water/bed.js';
 import { lakePoints } from '../water/presets.js';
@@ -14,8 +14,10 @@ const SWELL = { calm: 0.012, ripple: 0.03, choppy: 0.09 };
 const swellOf = (part) => SWELL[P(part).surface] ?? SWELL.ripple;
 const flowOf = (part) => { const f = +P(part).flow || 0, y = ((+part.yaw || 0) * Math.PI) / 180; return [Math.sin(y) * f, Math.cos(y) * f]; };
 const group = (kit) => (kit?.group ? kit.group() : new THREE.Group());
-const PLAIN = '#3fb8ff'; // the tint nobody has touched
-const tones = (part) => { const t = P(part).tint; return t && String(t).toLowerCase() !== PLAIN ? tonesOf(t) : TONES.water; };
+// Its colour is one of the piece's own colours, in Appearance (`tint`, the legacy pieces' setting, still counts where a level has one)
+const PLAIN = '#3fb8ff', hex = (n) => '#' + n.toString(16).padStart(6, '0'), own = (part) => P(part).$look?.palette?.water || (String(P(part).tint || PLAIN).toLowerCase() !== PLAIN ? P(part).tint : null);
+const tones = (part) => (own(part) ? tonesOf(own(part)) : TONES.water), plain = (part) => (P(part).liquid || 'water') === 'water';
+const COLOUR = [{ key: 'water', label: 'Water', design: (part) => hex(plain(part) ? TONES.water[1] : liquidOf(P(part).liquid).tint) }];
 const tag = (part, g, o) => { const t = tones(part); g.userData.water = { fresh: true, ...o, tint: t[1], deep: t[2] }; return g; };
 
 function pool(part, kit, pts, full) {
@@ -52,7 +54,7 @@ export function bedOf(body, outline, all, top) {
 }
 
 // goo, lava and the other liquids keep the look they had until they get a new one of their own
-const make = (from, id, label, water, outline) => { const old = OLD[from], buildMesh = (part, kit) => ((P(part).liquid || 'water') === 'water' ? water : old.buildMesh)(part, kit); return { ...old, id, label, buildMesh, noBatch: true,
+const make = (from, id, label, water, outline) => { const old = OLD[from], buildMesh = (part, kit) => (plain(part) ? water(part, kit) : old.buildMesh(own(part) ? { ...part, props: { ...part.props, tint: own(part) } } : part, kit)); return { ...old, id, label, buildMesh, noBatch: true, palette: COLOUR, props: { ...old.props, tint: { ...old.props.tint, hidden: true } },
   // in the editor there is no body in play: the scene hands over the model and all that stands around it
   ...(outline === null ? null : { lieOn: (model, owner, all) => { const mats = model.userData.water?.mats || [], pts = outline?.(owner.part), high = id === 'water_ocean' ? 0 : id === 'water_lake' ? 2 : 1, b = bedOf(owner, pts, all, owner.pos.y + high * Math.abs(owner.scale.y)); for (const m of mats) setBed(m, b); } }), create: (part, ctx) => { const b = old.create(part, ctx); watchBed(b, outline && outline(part)); return b; } }; };
 
