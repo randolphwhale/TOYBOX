@@ -139,4 +139,10 @@ if (!only || only === 'flow') { // 10. water that runs
   for (const props of [{ flowUp: 3 }, { liquid: 'fizz' }]) { const s = swim([P('water', [0, 0, 0], [2, 5, 2], props)], V(0, 2, 0)); s.run(300, () => s.key('jump', true)); ok(swims(s) && s.p.swimEdge === 'top', `water that pushes up (${Object.keys(props)}) does not throw him out of the top`, `${s.p.state} ${s.p.swimEdge}`); }
   { const s = swim([P('water', [0, -10, 0], [10, 10, 10]), P('current', [0, -4, 0], [3, 1, 3], { speed: 4 })], V(0, -3, 0)); const a = s.chest(); s.run(60); ok(s.chest().distanceTo(a) > 1.5 && swims(s), 'a current carries him', f2(s.chest().distanceTo(a))); }
 }
+if (!only || only === 'rest') { // 11. air, gear, things he carries, a big and a small Lad, coming back
+  for (const [name, parts, c] of [['pool', [P('water', [0, -12, 0], [6, 12, 6])], V(0, -6, 0)], ['ball', [P('water_blob', [0, 0, 0], [3, 3, 3])], V(0, 6, 0)]]) { const s = swim(parts, c); s.p.airMax = 30; s.p.airLeft = 30; s.run(120); const low = s.p.airLeft; s.run(200, () => s.key('jump', true)); ok(low < 28.5 && s.p.airLeft === 30, `${name}: the optional air runs down in the deep and comes back at the top`, `${f2(low)} then ${f2(s.p.airLeft)}`); }
+  for (const k of [0.5, 2]) { const s = make('ball'); s.p.setScale(k); s.p._computeTuning = ((was) => function () { const t = was.call(this); t.scale = k; return t; })(s.p._computeTuning); s.run(30); let out = false; s.run(300, (f) => { s.key('jump', f < 150); s.i.move.z = f > 100 ? 1 : 0; out ||= !swims(s); }); ok(!out, `Lad ${k} times as big stays in the ball too`, `${s.p.state}, scale ${s.p.scale}`); }
+  { const s = make('ball'); s.p.hurt?.(1, { from: V(5, 2.5, 0) }); s.run(40); ok(swims(s), 'a hit does not knock him out of his ball', s.p.state); }
+  { const s = make('moving ball'); s.p.respawn(); s.run(30); ok(!swims(s) && s.p.grounded, 'he comes back on land, not in his old water', s.p.state); }
+}
 console.log(`\n[swimEdges] ${fail ? 'FAIL' : 'PASS'}: ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
