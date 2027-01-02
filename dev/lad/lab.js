@@ -15,7 +15,7 @@ const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true
 r.outputColorSpace = THREE.SRGBColorSpace; r.shadowMap.enabled = true; document.body.appendChild(r.domElement);
 const V = THREE.Vector3;
 const P = (id, type, pos, scale = [1, 1, 1], props = {}, yaw = 0) => ({ id, type, pos, scale, props, rot: 0, yaw });
-const FLAT = [P('p', 'start', [0, 0, 0]), P('g', 'block', [0, -1, 0], [40, 1, 40])];
+const FLAT = [P('p', 'start', [0, 0, 0]), P('g', 'block', [0, -1, 0], [250, 1, 250])];
 // camera offsets around the hero, in the hero's own frame (+z ahead, +x his left)
 const VIEWS = { side: [4.2, 0.6, 0], sideR: [-4.2, 0.6, 0], front: [0, 0.7, 4.2], back: [0, 0.9, -4.2], q: [2.7, 1.5, 3], qb: [-2.6, 1.9, -3], top: [0.01, 5, -0.6], game: [0, 3, -7], chase: [0, 2.2, -4.4], low: [2.6, -0.6, 3] };
 
@@ -49,8 +49,8 @@ async function film(o) {
       down = want;
       const k = p.mounted;
       if(f===70){k.kb.invulnT=0;if(!k.onHit({kind:'spin'}))throw Error('spin');}
-      if(f===162){k.kb.invulnT=0;if(!k.onHit({kind:'explosion'}))throw Error('tumble');}
-      if(f===220){k.kb.onTrick();k.heroTrick.dur=.72;}
+      if(f===160){k.kb.invulnT=0;if(!k.onHit({kind:'explosion'}))throw Error('tumble');}
+      if(f===220){k.kb.tumble=0;k.kb.hitKind=null;k.kb.hitT=0;k.kb.onTrick();k.heroTrick.dur=.72;}
       step();
     }
     f++;
@@ -65,7 +65,7 @@ async function film(o) {
     const at = o.at ? new V(...o.at) : p.model.root.position.clone().add(new V(0, (o.eyeY ?? 0.95) * s, 0));
     const a = o.camYaw ?? p.model.root.rotation.y;
     env.update?.(1 / 60, p.pos);
-    p.model.root.updateMatrixWorld(true); if(!o.old && !p.model.boots.every(b=>b.visible===(f===224||f===264)))throw Error("boot visibility "+f);
+    p.model.root.updateMatrixWorld(true); if(!o.old && !p.model.boots.every(b=>b.visible===(f===184||f===224||f===264)))throw Error("boot visibility "+f);
     views.forEach((v, j) => {
       const [x, y, z] = Array.isArray(v) ? v : VIEWS[v], d = (o.dist || 1) * s;
       eye.position.set(at.x + (x * Math.cos(a) + z * Math.sin(a)) * d, at.y + y * d, at.z + (-x * Math.sin(a) + z * Math.cos(a)) * d);
@@ -92,6 +92,7 @@ async function film(o) {
 }
 window.lab = { film, P };
 document.title = 'ready';
+
 
 
 

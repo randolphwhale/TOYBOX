@@ -15,7 +15,8 @@ try{
    const a=await page.evaluate(o=>lab.film(o),o);
    console.log('SHOES',type,who,old,JSON.stringify(a.probe),JSON.stringify(a.log));
    fs.writeFileSync('shots/'+(old?'before':who+'-'+type)+'.jpg',Buffer.from(a.url.split(',')[1],'base64'));
-   assert.equal(a.probe[0],type); if(!old)assert(!a.probe[1].some(([frame])=>frame<224));
+   assert.equal(a.probe[0],type); if(!old)for(const f of [184,224,264])assert(a.probe[1].some(([frame])=>frame===f)); if(!old)assert(!a.probe[1].some(([frame])=>frame<184));
  }
 }finally{await browser.close()}
+
 
