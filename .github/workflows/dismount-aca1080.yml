@@ -1,0 +1,30 @@
+name: Verify dismount-aca1080
+on:
+  push:
+    branches: ['checks/dismount-aca1080']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - name: Regenerate and compare the manifests
+        run: |
+          node dev/build/manifest.mjs
+          git diff --stat -- src/franchises
+          git diff --exit-code --quiet -- src/franchises
+      - name: Check the pieces
+        if: success() || failure()
+        run: |
+          export NODE_PATH="$PWD/node_modules"
+          rc=0
+          timeout 900 node dev/qa/successor/hopOff.test.mjs || rc=1
+          exit "$rc"
