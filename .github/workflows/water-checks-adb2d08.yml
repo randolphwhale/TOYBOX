@@ -1,0 +1,53 @@
+name: Verify water-checks-adb2d08
+on:
+  push:
+    branches: ['checks/water-checks-adb2d08']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - name: Regenerate and compare the manifests
+        run: |
+          node dev/build/manifest.mjs
+          git diff --stat -- src/franchises
+          git diff --exit-code --quiet -- src/franchises
+      - name: Build and prepare the browser on GitHub
+        run: |
+          PUPPETEER_SKIP_DOWNLOAD=1 npm i --no-save puppeteer@24.43.1 playwright@1.63.0
+          npx playwright install --with-deps chromium
+          echo "PUPPETEER_EXECUTABLE_PATH=$(node -p "require('playwright').chromium.executablePath()")" >> "$GITHUB_ENV"
+          npx vite build --outDir /tmp/qa/dist
+      - name: Check the pieces
+        env: { QA_DIST: /tmp/qa/dist }
+        run: |
+          export NODE_PATH="$PWD/node_modules"
+          rc=0
+          node dev/qa/successor/swimEdges.test.mjs || rc=1
+          node dev/qa/successor/swim.test.mjs || rc=1
+          node dev/qa/successor/waterBed.test.mjs || rc=1
+          node dev/qa/successor/soundNames.test.mjs || rc=1
+          node dev/qa/successor/landJoints.test.mjs || rc=1
+          node dev/qa/successor/landEdges.test.mjs || rc=1
+          node dev/qa/successor/terrainJoins.test.mjs || rc=1
+          node dev/qa/successor/gravityCamera.test.mjs || rc=1
+          node dev/qa/successor/lowCamera.test.mjs || rc=1
+          node dev/qa/successor/pieceEra.test.mjs || rc=1
+          node dev/qa/successor/road.test.mjs || rc=1
+          node dev/qa/successor/wobbler.test.mjs || rc=1
+          node dev/qa/successor/townsfolk.test.mjs || rc=1
+          node dev/qa/successor/gardenFence.test.mjs || rc=1
+          node dev/qa/v1_water.test.mjs || rc=1
+          node dev/qa/successor/pieceRules.test.mjs --only=water_block,water_pond,water_lake,water_ocean,water_ball,water_pipe --list || rc=1
+          node dev/qa/successor/measures.test.mjs --only=water_block,water_pond,water_lake,water_ocean,water_ball,water_pipe || rc=1
+          node dev/qa/successor/pieceEditor.test.mjs --only=water_block,water_pond,water_lake,water_ocean,water_ball,water_pipe || rc=1
+          exit "$rc"
