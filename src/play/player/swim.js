@@ -11,7 +11,7 @@
 // His speed includes that of the water he is in, so a moving ball carries him and a hop from it lands where it looks like it will.
 // player.swimSub, for the camera, the body and the sounds: 'surface' | 'under' in a pool, 'blob' in floating water.
 // player.swimEdge: which edge he is at, 'top' | 'side' | 'under' | null; player.swimHop: whether a press of jump would take him out now.
-// player.water = { mode:'pool'|'blob', depth, surfaceY?, exitNormal?, inside, air (s left or null) } | null.
+// player.water = { mode:'pool'|'blob', depth, surfaceY?, exitNormal?, inside, size (half its longest side), air (s left or null) } | null.
 // Plus: deep plunge (a ground pound into a pool), dolphin chain (coming back in within 1 s of bursting out keeps 80 % of his speed),
 // currents, and an optional air meter (level.ext.player.air = 30 | 60 seconds; events 'playerAir' {seconds, max}).
 import * as THREE from 'three';
@@ -138,6 +138,7 @@ export const SwimMixin = {
 
   // ---------- entering and leaving (called before the state step, every substep) ----------
   _waterUpdate(input, w, t) {
+    if (this._flowY) { if (this.state === 'swim' && !this.grounded) this.vel.y -= this._flowY; this._flowY = 0; }
     const W = this._waterQuery(), s = this.scale;
     this.waterSurface = W && W.mode === 'pool' ? W.surfaceY : null;
     this._setWaterPublic(W);
@@ -172,6 +173,7 @@ export const SwimMixin = {
     if (!W) { this.water = null; return; }
     const o = this.water || (this.water = {});
     o.mode = W.mode; o.depth = W.depth; o.surfaceY = W.mode === 'pool' ? W.surfaceY : undefined; o.exitNormal = W.exitNormal; o.inside = W.inside;
+    const c = W.collider, b = c?.owner?.cfg?.chain ? null : c; o.size = b && b.maxY !== undefined ? Math.max(b.maxX - b.minX, b.maxY - b.minY, b.maxZ - b.minZ) / 2 : Infinity; // half its longest side
     o.air = this.airMax ? this.airLeft : null;
   },
   _refreshAir() { // what a swim gives back: his jumps, dive and spins in the air
@@ -291,7 +293,7 @@ export const SwimMixin = {
     if (pool) this.swimPitch = 0; else this.swimPitch = Math.atan2(jump !== sink ? v.y - bv.y : 0, Math.hypot(v.x - bv.x, v.z - bv.z) || 1e-3);
     const under = this.swimSub !== 'surface';
     if (under && (this._bubbleT -= dt) <= 0) { this._bubbleT = 0.5; this._burst('bubble', _b.set(this.pos.x, this.pos.y + 1.4 * s, this.pos.z), { count: 1, speed: 0.6, size: 0.1 }); }
-    this._current(W);
+    this._current(W, this._flow);
     this._airMeter(dt, pool ? under : e.d > 1.0 * s, t);
   },
   // The water's own movement is part of his speed: when it changes, his changes with it.
@@ -304,7 +306,7 @@ export const SwimMixin = {
   // edge and holds in a corner. Swimming level he keeps his height along a side; going up or down he slides along the shape.
   _keepIn(dt, W, e, climbing) {
     const s = this.scale, hold = HOLD * s, E = this._edges(), v = this.vel, cur = W.current;
-    this._poured = false;
+    this._poured = false; (this._flow || (this._flow = new THREE.Vector3())).copy(cur);
     if (!e.body) return;
     const u = _u.copy(v).sub(W.vel).add(cur), ease = Math.max(EASE, dt);
     if (e.d - u.length() * ease > hold) return;
@@ -321,7 +323,8 @@ export const SwimMixin = {
       }
       u.addScaledVector(n, -short / ease);
     }
-    v.copy(u).sub(cur).add(W.vel);
+    if (this._flow.lengthSq()) this._flow.copy(u).sub(v).add(W.vel); // in a current the edge bends the current, and his own speed stays his own
+    else v.copy(u).add(W.vel);
   },
   // ground to walk on beyond a side of the water: he may swim out to it
   _footing(at, e) {
@@ -337,7 +340,8 @@ export const SwimMixin = {
     return Math.sin(this._swimIdleT * BOB_RATE) * t.swimBob * BOB_RATE * this.scale * (Math.floor(this._swimIdleT * BOB_RATE / Math.PI) ? 1 : 0.5); // the first half swing is half as big, so the bob is centred on that depth
   },
   // currents push the swimmer (the Water stream leaves this to us: handlesWaterFlow); the water's own speed is in his already
-  _current(W) { if (W && (W.current.x || W.current.y || W.current.z)) this.ext.add(W.current); },
+  // Up and down it is lent to his speed for this step: as an outside push it would count as a wind and keep building up.
+  _current(W, flow = W.current) { this.ext.x += flow.x; this.ext.z += flow.z; this.vel.y += this._flowY = flow.y; },
   // At the surface next to a wall whose top is a reachable ledge: jump high enough to clear it, nudged toward it.
   _waterLedgeBoost(t, w, surfY) {
     const world = this.ctx.world; if (!world?.raycast || surfY == null) return 0;

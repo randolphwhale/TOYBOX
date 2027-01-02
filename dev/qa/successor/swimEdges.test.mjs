@@ -132,4 +132,11 @@ if (!only || only === 'gravity') { // 9. whichever way is up, "up" is his own
   s.run(200, (f) => { if (s.p.gravityFrame && s.up().y < -0.9) turned = true; if (!swims(s)) out++; if (f > 30) slow = Math.min(slow, s.vel().length()); return s.chest().x < 4; });
   ok(turned && out <= 1 && !s.sounds.includes('splash') && slow > 4, 'his gravity turns over under water and he swims on', `turned ${turned}, ${out} frames out, slowest ${f2(slow)}, ${s.sounds}`);
 }
+if (!only || only === 'flow') { // 10. water that runs
+  const tube = (props) => { const q = swim([P('water_tube', [0, 4, 0], [1, 1, 1], props)], V(0, 4, 0), { settle: 1 }), cs = body(q).colliders, m = cs[cs.length >> 1]; return swim([P('water_tube', [0, 4, 0], [1, 1, 1], props)], V(m.cx, m.cy, m.cz), { settle: 1 }); };
+  { const s = tube({ flowAlong: 6 }); const a = s.chest(); let v = null; const n = s.run(400, () => { if (!swims(s) && !v) v = s.vel(); return !v; }); ok(n < 400 && v.length() < 8 && a.distanceTo(s.chest()) > 4, 'a tube that flows carries him along and pours him out at its end, at its own speed', `${n} frames, ${v && f2(v.length())} m/s`); }
+  { const s = tube({ flowAlong: 0 }); s.run(300, () => { s.i.move.z = 1; }); ok(swims(s), 'a still tube keeps him in at its open end', s.p.state); }
+  for (const props of [{ flowUp: 3 }, { liquid: 'fizz' }]) { const s = swim([P('water', [0, 0, 0], [2, 5, 2], props)], V(0, 2, 0)); s.run(300, () => s.key('jump', true)); ok(swims(s) && s.p.swimEdge === 'top', `water that pushes up (${Object.keys(props)}) does not throw him out of the top`, `${s.p.state} ${s.p.swimEdge}`); }
+  { const s = swim([P('water', [0, -10, 0], [10, 10, 10]), P('current', [0, -4, 0], [3, 1, 3], { speed: 4 })], V(0, -3, 0)); const a = s.chest(); s.run(60); ok(s.chest().distanceTo(a) > 1.5 && swims(s), 'a current carries him', f2(s.chest().distanceTo(a))); }
+}
 console.log(`\n[swimEdges] ${fail ? 'FAIL' : 'PASS'}: ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
