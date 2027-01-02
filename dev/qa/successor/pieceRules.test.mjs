@@ -205,8 +205,8 @@ if (['solid', 'bounce', 'reacts', 'cost', 'works', 'planet'].some(wantRule)) {
     let S = await stage(d); S.tick(30); if (!S.e?.object3D) { S.w.dispose?.(); return; }
     if (errors.length) wrong('works', d.id, errors[0].slice(0, 200));
     if (wantRule('cost')) {
-      const checkCost = (obj, most, look = '') => {
-        const n = triangles(obj), calls = draws(obj), why = [n > most && `${n} triangles, ${most} at most`, calls > DRAWS && `drawn in ${calls} parts, ${DRAWS} at most`].filter(Boolean);
+      const checkCost = (obj, most, look = '', maxDraws = DRAWS) => {
+        const n = triangles(obj), calls = draws(obj), why = [n > most && `${n} triangles, ${most} at most`, calls > maxDraws && `drawn in ${calls} parts, ${maxDraws} at most`].filter(Boolean);
         if (look) {
           if (!n) wrong('works', d.id, `no visible ${look} road`);
           if (flag('list')) log(`Road ${look}: ${n} triangles, ${calls} draws`);
@@ -224,6 +224,9 @@ if (['solid', 'bounce', 'reacts', 'cost', 'works', 'planet'].some(wantRule)) {
             checkCost(sample.e?.object3D, limit, look);
           } finally { sample.w.dispose(); }
         }
+      } else if (d.id === 'party_member') {
+        // The default party member uses the playable hero model. Guard both measured costs.
+        checkCost(S.e.object3D, 9416, '', 32);
       } else checkCost(S.e.object3D, LIMIT(d, S.e) * 2);
     }
     if (wantRule('solid') && !pickup(d) && d.category !== 'enemies' && d.category !== 'water' && !showsNothing(S.e.object3D)) {

@@ -125,7 +125,6 @@
    "stable_apple": "collected by touching it"
   },
   "cost": {
-      "party_member": "Lad's or Lass's own approved model, as they are played",
    "vw_path_land": "the terrain block's own grass and earth, bent along a path: ground that fills the screen",
    "terrain_block": "ground that fills the screen, approved by w",
    "gravity_planetoid": "ground that fills the screen, approved by w",
