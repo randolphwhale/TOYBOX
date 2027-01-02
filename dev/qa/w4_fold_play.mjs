@@ -25,7 +25,7 @@ log('fold showcases: ' + shows.map((s) => s.level.name).join(' | '));
 if (shows.length < 4) offenders.push(`only ${shows.length} fold showcases (want the original + 3)`);
 for (const s of shows) {
   const L = s.level; let info = {};
-  const r = await play(L, 12, (w) => { info.kits = Object.keys(w.ctx.kits || {}); return { after: (ww) => { info.quests = ww.ctx.kits?.rpg?.quests?.size ?? null; return null; } }; });
+  const r = await play(L, 12, (w) => { info.kits = Object.keys(w.ctx.kits || {}); return { after: (ww) => { info.quests = ww.ctx.quests?.defs.size ?? null; return null; } }; });
   if (r.throw) offenders.push(`${L.name}: threw ${r.throw}`);
   else if (r.errors.length) offenders.push(`${L.name}: console error ${String(r.errors[0]).slice(0, 200)}`);
   if (Number.isFinite(r.heroY) && r.heroY < (L.settings?.killY ?? -30)) offenders.push(`${L.name}: hero fell below killY at idle`);
@@ -38,7 +38,7 @@ for (const s of shows) {
     if ((L.ext?.rpg?.quests || []).length !== 6) offenders.push('Isles: chain should have 6 quests');
     for (const p of L.parts) if (/^fold_(lady_vellum|postmistress_dot|tuck_tab|smudge|master_crease|inkwell_scribe)$/.test(p.type) && p.props?.dialogue && !L.ext.dialogues[p.props.dialogue]) offenders.push('Isles: missing dialogue ' + p.props.dialogue);
     const reg = E.registry; for (const p of L.parts) if (!reg.get?.(p.type) && !reg.getDef?.(p.type)) offenders.push('Isles: unknown part ' + p.type);
-    if (!(info.kits || []).includes('quest') || !(info.kits || []).includes('rpg')) offenders.push('Isles: quest / rpg kits not installed (' + (info.kits || []).join(',') + ')');
+    if (!(info.kits || []).includes('quest')) offenders.push('Isles: quest kit not installed (' + (info.kits || []).join(',') + ')');
   }
   if (/Overpass/.test(L.name)) {
     const types = new Set(L.parts.map((p) => p.type)); if (!types.has('kart_race_controller')) offenders.push('Overpass: no race controller');

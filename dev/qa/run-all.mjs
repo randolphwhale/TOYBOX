@@ -37,7 +37,6 @@ const H = [
   { name: 'w3_cards', file: 'dev/qa/w3_cards.test.mjs', min: 3 },
   { name: 'w3_cards.browser', file: 'dev/qa/w3_cards.browser.mjs', min: 5, browser: true },
   { name: 'w3_home', file: 'dev/qa/w3_home.test.mjs', min: 5 },
-  { name: 'w3_rpg', file: 'dev/qa/w3_rpg.mjs', min: 3 },
   { name: 'w3_challenge.test', file: 'dev/qa/w3_challenge.test.mjs', min: 3 },
   { name: 'w3_suits', file: 'dev/qa/w3_suits.course.mjs', min: 3, plain: (out, code) => ({ status: code === 0 ? 'PASS' : 'FAIL', summary: (out.trim().split('\n').filter(Boolean).slice(-1)[0] || 'exit ' + code).slice(0, 200) }) },
   { name: 'w3_audio', file: 'dev/qa/w3_audio.test.mjs', min: 1 },

@@ -32,13 +32,12 @@ try {
     const far = w.entities.find((e) => e.part?.id === 'b2'); far.hp -= 2; tick(w, inp, 40);
     ok(bar.state.name === 'Far One', 'bar switches to the boss being fought', bar.state.name); }
   // RPG bag: franchise items
-  { const kd = await import('../../src/systems/kitdata.js'); const it = await import('../../src/kits/rpg/data/items.js');
+  { const kd = await import('../../src/systems/kitdata.js'); const it = await import('../../src/systems/items/items.js');
     kd.defineBagItem('champ', { id: 'qa_rosette', label: 'QA Rosette', icon: 'key' }); kd.defineBagItem('champ', { id: 'qa_gel', label: 'QA Gel', use: { heal: 10 } });
     ok(it.itemInfo('qa_rosette')?.group === 'key' && it.itemInfo('qa_gel')?.group === 'tool', 'defineBagItem -> itemInfo (key / usable)');
     ok(it.franchiseBagItems().some((x) => x.id === 'qa_rosette'), 'franchiseBagItems lists them');
-    const { w, inp } = await world(base([{ type: 'rpg_shop', pos: [6, 0.5, 6] }])); const R = w.ctx.kits.rpg;
-    if (R?.addItem) { ok(R.addItem('qa_rosette', 2, true) === 2 && R.count('qa_rosette') === 2, 'rpg addItem takes a franchise item'); }
-    else ok(false, 'rpg kit present in a level with an rpg part'); tick(w, inp, 2); }
+    const { w, inp } = await world(base([{ type: 'rpg_shop', pos: [6, 0.5, 6] }])); const R = w.ctx.bag;
+    ok(R.add('qa_rosette', 2) === 2 && R.count('qa_rosette') === 2, 'the bag takes a franchise item'); tick(w, inp, 2); }
   // structural clockwork yields to a blast
   { let tested = 0;
     for (const cw of E.registry.allDefs().filter((d) => d.structural && d.clockwork)) {

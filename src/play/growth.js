@@ -16,7 +16,7 @@ const BOSS = 10, NEW = () => ({ lvl: 1, xp: 0, put: {}, plus: {}, extra: {}, ski
 const count = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
 export function createGrowth(ctx) {
   const save = () => ctx.save?.data || (ctx._growthMem ||= {}), set = ctx.settings || {}, place = { ...ctx.level, settings: set }, L = levelsOf(set, place), St = statsOf(set), Sk = skillsOf(set), old = Object.values(save().growth?.who || {});
-  nameStats([]); if (ctx.kits?.rpg) return null; // what he learned earlier in the game comes along
+  nameStats([]); // what he learned earlier in the game comes along
   const hasLevels = L.on !== false && (old.some((w) => w.lvl > 1 || w.xp > 0) || !!levelsHere(place)), hasStats = St.on !== false && (old.some((w) => Object.keys({ ...w.put, ...w.plus }).length || w.extra?.stat) || !!statsHere(place)), hasSkills = Sk.on !== false && (old.some((w) => w.skills?.length || w.extra?.skill) || !!skillsHere(place));
   if (!hasLevels && !hasStats && !hasSkills) return null;
   const subs = new Set(), offs = [], stats = hasStats ? St.list : null, skills = hasSkills ? Sk.list : null, statOf = (id) => stats?.find((s) => s.id === id || s.label.toLowerCase() === String(id).toLowerCase()), skillOf = (id) => skills?.find((s) => s.id === id || s.label.toLowerCase() === String(id).toLowerCase());

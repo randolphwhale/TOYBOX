@@ -96,7 +96,7 @@ ok('synonyms keep other words', PAL.expandSynonyms(['big', 'lift']).some((x) => 
 ok('RECENT_MAX is 24 (editor_ux 11.1)', PAL.RECENT_MAX === 24);
 { const defs0 = registry.allDefs(); const per = Object.fromEntries(Object.keys(PAL.KIT_SHELVES).map((k) => [k, defs0.filter((d) => PAL.kitOf(d).includes(k)).length]));
   ok('every game kit has parts on its shelf', Object.values(per).every((n) => n >= 3), JSON.stringify(per));
-  ok('def.kit overrides the id patterns', PAL.kitOf({ id: 'circuit_x', kit: 'home' }).join() === 'home' && PAL.kitOf({ id: 'x', tags: ['kit:rpg'] }).join() === 'rpg'); }
+  ok('def.kit overrides the id patterns', PAL.kitOf({ id: 'circuit_x', kit: 'home' }).join() === 'home' && PAL.kitOf({ id: 'x', tags: ['kit:cards'] }).join() === 'cards'); }
 
 // the palette's search path, reproduced: registry.search + maker synonyms
 const all = registry.allDefs();

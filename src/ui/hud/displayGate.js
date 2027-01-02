@@ -20,7 +20,6 @@ export class DisplayGate {
     if ((this.t -= dt) > 0 && this.v === D.version) return; this.t = 0.12; this.v = D.version;
     const by = { off: [], rest: [], on: [] }; for (const s of DISPLAYS) by[D.state(s.id)].push(s.id);
     // one health display: the RPG card stands in for the hearts, and the hearts come back when it is hidden
-    if (this.ctx.kits?.rpg?.ownsHearts && !by.off.includes('rpg') && !by.off.includes('hearts')) by.off.push('hearts');
     const fades = DISPLAYS.filter((s) => D.row(s.id).show === 'matters' || D.ruled.get(s.id) === false).map((s) => s.id);
     const sig = [by.off.join(' '), by.rest.join(' '), fades.join(' ')]; if (String(sig) === this.sig) return; this.sig = String(sig);
     const set = document.documentElement.dataset; [set.hudOff, set.hudRest, set.hudFades] = sig;

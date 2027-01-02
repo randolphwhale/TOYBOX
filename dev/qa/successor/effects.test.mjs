@@ -78,14 +78,6 @@ const jumpTop = ({ s, p }) => { let top = 0; const y0 = p.pos.y; s.run(100, (f, 
     E.set('boots', [{ id: 'move:groundPound', value: true }]); s.run(5); const wears = p.moveEnabled('groundPound'); E.clear('boots'); s.run(5); ok('a move given by boots does not unlock it for good', wears && !p.moveEnabled('groundPound'));
   }
 }
-{ // RPG kit
-  const a = world({ ext: { rpg: { on: true } } }, [P('rpg_quest_giver', [12, 0, 12])]), { w, E, g, s } = a; s.run(30); const R = w.ctx.kits?.rpg;
-  if (!R) ok('the RPG kit is there', false); else {
-    const hp = () => R.hp ?? R.R?.hp, st = () => (R.stats?.() ?? R.stats), max = () => R.maxHp ?? R.R?.maxHp, m0 = JSON.stringify(st()), h0 = hp() / max();
-    E.set('helm', [{ id: 'stat:might', value: 5 }, { id: 'hearts', value: 2 }]); s.run(3); const m1 = st(); ok('clothes can raise an RPG stat', JSON.stringify(m1) !== m0, m0.slice(0, 80) + ' ' + JSON.stringify(m1).slice(0, 80));
-    ok('and hearts, with the same share of HP', g.maxHearts === 5 && near(hp() / max(), h0), `${g.hearts}/${g.maxHearts} ${hp()}/${max()}`); E.clear('helm'); s.run(3); ok('and give it back', JSON.stringify(st()) === m0 && g.maxHearts === 3 && g.hearts === 3);
-  }
-}
 { // 4. rewind, restart, areas
   const { w, g, E, s, p } = world(); E.set('hat', [{ id: 'hearts', value: 1 }]); g.setCheckpoint?.(p.pos.clone(), 0); s.run(5);
   E.set('late', [{ id: 'hearts', value: 2 }]); const with6 = g.maxHearts; w._respawnPlayer?.(true); s.run(5);

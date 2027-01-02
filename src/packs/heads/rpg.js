@@ -1,7 +1,5 @@
 // G0.5 pack head (app chunk): the rule / editor registrations of src/parts/kit_rpg.js, kept out of its lazy body so the Rules panel, menus
 // and rules work before the body chunk loads. The body imports this file (Node: same order as before).
-import { registerPanel } from '../../editor/panels/registry.js';
-import { registerCommand } from '../../editor/tools/registry.js';
 import { registerTriggers } from '../../logic/vocab.js';
 import { registerAction } from '../../logic/actions.js';
 // ------------------------------------------------------------------ rule vocabulary (runtime install; docs/HOOKS3.md "Wave 3 requests" W3-08)
@@ -9,29 +7,5 @@ import { registerAction } from '../../logic/actions.js';
   registerTriggers({
     chestOpened: { fam: 'RPG', label: 'a loot chest GROUP is opened', slots: ['group'] },
   }, ['chestOpened']);
-  registerAction('giveRpgItem', (X, a) => { const k = X.ctx.kits?.rpg || (X.ctx.bag && { addItem: X.ctx.bag.add }); if (k) k.addItem(String(a.value ?? a.item ?? ''), Math.max(1, Math.round(+a.n || 1))); });
+  registerAction('giveRpgItem', (X, a) => { X.ctx.bag?.add(String(a.value ?? a.item ?? ''), Math.max(1, Math.round(+a.n || 1))); });
 })();
-
-// ------------------------------------------------------------------ editor (lazy: the panel's body lives in the kit chunk). An enemy's level and rank: editor/species.js
-// kits/load.js is reached lazily (its Node @eager block imports every kit engine; see CONTRACTS3 19)
-let L = null; const loadL = () => import('../../kits/load.js').then((m) => (L = m));
-const getKit = (n) => L?.getKit(n) || null;
-// the kit's editor side: { on: this level or its game uses RPG, kit } (null until it is here; `ready` is called then). Used by editor/insideTable.js
-export function rpgTools(ed, ready, needed = false) {
-  if (!L) { loadL().then(ready).catch(() => {}); return { on: false, kit: null }; }
-  const on = L.kitsFor(ed.store.getLevel(), true).includes('rpg'), kit = getKit('rpg') || null; if ((on || needed) && !kit) withKit(ready);
-  return { on, kit };
-}
-const withKit = (fn) => loadL().then(() => L.ensureKits(['rpg'])).then(() => { const k = getKit('rpg'); if (k) fn(k); }).catch((e) => console.warn('[rpg] editor failed to load', e));
-try {
-  // keep the (wide) float window inside the viewport once it has been placed
-  const fitWin = (win) => { const fit = () => { try { const r = win.getBoundingClientRect(); const vw = window.innerWidth; if (r.width && r.right > vw - 8) win.style.left = Math.max(8, vw - r.width - 8) + 'px'; } catch (e) {} }; try { requestAnimationFrame(fit); setTimeout(fit, 120); setTimeout(fit, 400); } catch (e) {} };
-  registerPanel({
-    id: 'rpg', title: 'RPG', icon: 'star', dock: 'float', order: 70, keywords: 'rpg quest quests loot table stats level xp journal companion',
-    tip: 'RPG layer: quests (14 step types), loot tables and the level\'s RPG settings',
-    build(el, ed) { const win = el.parentElement; if (win) { win.style.width = 'min(860px, 94vw)'; win.style.maxHeight = '86vh'; fitWin(win); } el.textContent = 'Loading the RPG tools...'; withKit((k) => { el.textContent = ''; el.__view = k.buildEditor(el, ed); }); },
-    onShow(el) { if (el.parentElement) fitWin(el.parentElement); el.__view?.render?.(); },
-  });
-  registerCommand({ id: 'rpg.open', label: 'Open RPG tools (quests, loot, settings)', group: 'Build', icon: 'star', keywords: 'rpg quest loot stats', run: (ed) => ed?.ui?.openPanel?.('rpg') });
-} catch (e) { /* editor registries unavailable (headless) */ }
-if (typeof window !== 'undefined') loadL().catch(() => {});

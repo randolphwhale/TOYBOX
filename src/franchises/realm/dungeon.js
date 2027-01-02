@@ -127,7 +127,7 @@ class ChestEnt extends Mech {
     this.opened = true; this.sfx('unlock'); this.sfx('pickup', { pitch: 1.2 }); this.burst('sparkle', this.world(0, 1, 0), { count: 20, color: C.gold });
     const w = this.world(0, 1, 0); const give = (t, n = 1, spread = 1.4) => { for (let i = 0; i < n; i++) { const a = (i / Math.max(1, n)) * Math.PI * 2; try { this.ctx.spawn?.(t, { pos: [w.x, w.y, w.z], vel: [Math.sin(a) * spread, 6, Math.cos(a) * spread] }); } catch (e) {} } };
     if (this.loot === 'coins') give('realm_crown_coin', 6); else if (this.loot === 'key') give('realm_castle_key', 1, 0.5); else if (this.loot === 'heart') give('realm_heart_potion', 1, 0.5); else if (this.loot === 'gem') give('realm_forge_gem', 2);
-    else if (this.loot === 'rpg') { const k = this.ctx.kits?.rpg; let ok = false; try { if (k?.roll && k?.spawnDrops) { k.spawnDrops(w, k.roll('realm_hoard')); ok = true; } } catch (e) {} if (!k && this.ctx.loot) { this.ctx.loot.drop(w, this.ctx.loot.roll('realm_hoard')); ok = true; } if (!ok) give('realm_crown_coin', 3); }
+    else if (this.loot === 'rpg') { if (this.ctx.loot) this.ctx.loot.drop(w, this.ctx.loot.roll('realm_hoard')); else give('realm_crown_coin', 3); }
     try { this.ctx.events?.emit?.('chestOpened', { entity: this, table: this.loot }); } catch (e) {}
   }
 }

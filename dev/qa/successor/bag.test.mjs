@@ -53,9 +53,8 @@ ok('loot and bonuses');
 }
 ok('chests, gates, camps, shops, rules');
 
-{ // crafting uses the same bag; dying at a checkpoint; the RPG kit
+{ // crafting uses the same bag; dying at a checkpoint
   const s = world([P('satchel_wood', [2, 0, 0]), P('checkpoint', [6, 0, 0], {})], { onDeath: 'checkpoint' }), b = s.w.ctx.bag; s.p.teleport({ x: 2, y: 0.05, z: 0 }); s.run(60); assert(b.count('wood') >= 1, 'wood is in the bag'); assert.equal(s.w.ctx.satchel.count('wood'), b.count('wood')); s.p.teleport({ x: 6, y: 0.05, z: 0 }); s.run(15); b.add('fish_pie'); b.found('charm:x', { name: 'x', gives: [{ id: 'crit', value: 10 }] }); s.p.kill('test'); s.run(150); assert.equal(s.w.ctx.bag.count('fish_pie'), 0); assert(s.w.ctx.bag.count('wood') >= 1); assert.equal(s.w.ctx.effects.total('crit'), 0); assert.deepEqual(s.errs, []);
-  const k = world([P('enemy_walker', [0, 0, 6], { props: { $inside: { when: 'defeated', table: 'potions' } } })], {}, { rpg: { on: true } }); assert.equal(k.w.ctx.bag, null); one(k, 'enemy_walker').die('squash'); k.run(300); assert.deepEqual(k.errs, []);
 }
-ok('crafting, dying, the RPG kit');
+ok('crafting, dying');
 console.log(n + ' groups passed');

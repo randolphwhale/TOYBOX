@@ -151,7 +151,6 @@ const KITS_STYLE = { color: '#b0479a', bg: '#fbeaf6', icon: 'gear' };
 export const KIT_SHELVES = {
   kart: { label: 'Kart racing', re: /^(circuit_|garage_|kart$|race_ring$|finish_line$|race_finish$|boost_ring$|travel_landing_pad$)/ },
   battle: { label: 'Pet battles', re: /^(pal_|hatch_|gear_pal_|arena_|team_flag$)/ },
-  rpg: { label: 'RPG', re: /^(npc_|shop_|vendor_stall$|quest_|mana_|realm_(heart|mana)_potion$|realm_grand_elixir$|tinker_|fusion_)/ },
   cards: { label: 'Trading cards', re: /^(sticker_|boxgen_)/ },
   home: { label: 'Home & cosy', re: /^(hub_(rug|lamp|crate_stack|banner)$|pal_house$|campfire$|night_lamp$|sunflower$|flowers$|bush$|fun_jukebox$|stable_(hay_bale|rail_fence)$)/ },
   challenge: { label: 'Challenge', re: /^(style_|bonus_star$|rule_timer$|star_gate$|progress_door$|time_clock$|checkpoint$|var_display$|counter_display$)/ },

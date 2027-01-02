@@ -9,7 +9,7 @@ import { beneath, followsLevel, openGame } from './SystemsDisplays.js';
 const NAMES = { sky: 'Sky', gravity: 'Gravity', timeLimit: 'Time limit', foeTurns: 'Foes at once', foeAlarm: 'Foes call for help', music: 'Music', musicStyle: 'Music track', streaming: 'Scenery loading', look: 'Look', hero: 'Starting hero', heroKit: 'Hero kit',
   costume: 'Costume', wardrobe: 'Lad\u2019s wardrobe', weapons: 'Weapons', species: 'Species', goals: 'Goals for several places', quests: 'Quests', startPowerup: 'Powerup', startGear: 'Starting gear', startSpells: 'Starting spells', clock: 'Day & night', calendar: 'Calendar', time: 'What moves time', weather: 'Weather', tide: 'Rising tide', air: 'Air meter',
   stealth: 'Stealth', hostility: 'Who fights whom', mutators: 'Mutators', match: 'Team match', race: 'Race', systems: 'Systems & displays', skybox: 'Scenery', onDeath: 'When the hero dies', comeBack: 'What comes back', coinBonus: 'Coin bonus', health: 'Health', levels: 'Levels and XP', stats: 'Stats', skills: 'Skills', map: 'Map', enemyLevel: 'Enemy level', dying: 'What dying costs' };
-const EXT = { view: 'View', rpg: 'RPG settings', quest: 'Exploration', puzzle: 'Puzzle rooms' };
+const EXT = { view: 'View', rpg: 'Older quests and loot', quest: 'Exploration', puzzle: 'Puzzle rooms' };
 const nameOf = (k) => NAMES[k] || k.replace(/([A-Z])/g, ' $1').replace(/^./, (c) => c.toUpperCase());
 const setHere = (l, k) => l.settings[k] !== undefined && l.settings[k] !== '';
 

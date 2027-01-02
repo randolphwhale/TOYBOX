@@ -26,7 +26,7 @@ const NEEDS = {
   hearts: level(['enemy_walker']), coins: level([], {}, { rules: [{ when: { on: 'start' }, if: [{ stat: 'coins', op: '>=', value: 5 }], do: [] }] }), keys: level(['key']), clock: level([], { timeLimit: 60 }),
   levels: level(['rpg_level_gate']), goals: level([], { objectives: [{ type: 'collect', count: 3 }] }), countdowns: level([], {}, { rules: [{ when: { on: 'start' }, do: [{ do: 'timerShow', name: 'a' }] }] }), lives: level(),
   wardrobe: level(['clothes_item']), weapon: level(['gear_bow']), spells: level(['spell_scroll_fireball']), score: level([], { objectives: [{ type: 'score', count: 3 }] }), time: level([], { time: { v: 1, mode: 'run', count: 'down', total: 3, start: 8 } }),
-  rpg: level([], row('rpg', { on: true })), kart: level(['kart_race_controller']), quest: level(['mv_gate']), mode: level([], {}, { mode: { win: 'score', target: 5 } }), puzzle: level(['pz_room']), challenge: level(['ch_start_gate']),
+  kart: level(['kart_race_controller']), quest: level(['mv_gate']), mode: level([], {}, { mode: { win: 'score', target: 5 } }), puzzle: level(['pz_room']), challenge: level(['ch_start_gate']),
   crafting: level(['satchel_bench']), style: level(['style_gate']), circuit: level(['circuit_start_gate']), match: level(['match_controller']), volley: level(['volley_controller']), athletics: level(['ath_long_jump']),
   party: level(['party_host']), dogfight: level(['dogfight_raider']), fusion: level(['fusion_tome']), garage: level(['garage_nitro_tank']),
 };
@@ -90,7 +90,7 @@ test('every piece that can hurt Lad, and every piece that brings a display, keep
   for (const t of ids) {
     const l = level([t], { systems: sys }), needs = neededIn(l), [D] = open(l), rows = systemsIn(l);
     for (const id of needs.keys()) { held++; assert.notEqual(D.state(id), 'off', `${t}: ${id}`); assert.ok(rows.has(id), `${t}: ${id} is needed but has no row`); }
-    if (['enemies', 'obstacles'].includes(look.cat(t))) { hurt++; assert.ok(needs.has('hearts') || needs.has('rpg'), t); }
+    if (['enemies', 'obstacles'].includes(look.cat(t))) { hurt++; assert.ok(needs.has('hearts'), t); }
   }
   console.log(`   ${ids.length} pieces, ${hurt} that hurt, ${held} needs`);
 });

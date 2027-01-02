@@ -3,7 +3,6 @@
 // a stat only heals where there are no stats. One meal at a time (a new one replaces the old); brews add up.
 //   use: { heal: % of the health he starts with, or 'full', stats, mods (asEffects), t: seconds, buff, mana, cure, air, cooldowns, powerup, throw, warp, reveal,
 //          checkpoint, companion, luckroll, xp, randomStat }        icon: a picture of ui/itemIcons.js
-// The RPG kit counts the same numbers its own way (kits/rpg/engine.js).
 import { BAG_ITEMS_EXTRA } from '../kitdata.js';
 import { healthWords } from '../../core/health.js';
 
@@ -108,10 +107,10 @@ export function itemInfo(id) { return CONSUMABLE[id] || KEY_ITEM[id] || MORE.get
 export const STACK = { meal: 20, tonic: 20, brew: 20, throw: 20, tool: 20, pal: 20, key: 99, material: 999 };
 export const GROUP_ICON = { meal: 'meal', tonic: 'potion', brew: 'brew', throw: 'bomb', tool: 'scroll', pal: 'treat', key: 'key' };
 
-// what an item does here. W: { health (core/health.js healthOf), stats: [ids], levels, spells, map, friends }: the parts this level uses
+// what an item does here. W: { health (core/health.js healthOf), stats: [ids], levels, spells, map, friends, helpers }: the parts this level uses
 //   -> { hearts: what it heals, in ordinary hits (Infinity: all), list: effects, secs, meal, random (a stat it picks), text, works }
 const time = (s) => (s >= 90 ? `${Math.round(s / 60)} minutes` : `${s} seconds`), CURES = { fire: 'burning', poison: 'poison', shock: 'shock', ice: 'ice', frost: 'cold', water: 'wetness', slow: 'slowness' };
-const FRIEND = { heal: 'heals his friends', revive: 'wakes and heals his friends' };
+const FRIEND = { heal: 'heals his friends', revive: 'wakes and heals his friends' }, HELPER = { bond: 'the companions with him like him more', skill: 'the companions with him use their skills at once' };
 export function itemDoes(info, W = {}, text = (list) => list.map((e) => e.id).join(', ')) {
   const u = info?.use || {}, buff = u.buff || (u.meal ? { stats: u.stats, mods: u.mods, t: u.t } : null), h = W.health || { max: 3, hit: 1, points: false }, stats = W.stats || [];
   const share = u.heal === 'full' ? Infinity : +u.heal || 0, amount = (share / 100) * h.max, hearts = !share ? 0 : share === Infinity ? Infinity : h.points ? Math.max(1, Math.round(amount)) / h.hit : Math.max(1, Math.round(amount));
@@ -119,6 +118,6 @@ export function itemDoes(info, W = {}, text = (list) => list.map((e) => e.id).jo
   const random = u.randomStat && stats.length ? +u.randomStat : 0, secs = list.length || random ? +buff?.t || 60 : 0;
   const words = [hearts === Infinity ? 'heals him completely' : hearts ? 'heals ' + healthWords(h, hearts) : '', list.length ? `${text(list)} for ${time(secs)}` : '', random ? `+${random} to one stat for ${time(secs)}` : '', u.mana && W.spells ? `+${u.mana} mana` : '', u.cooldowns && W.spells ? 'every spell is ready again' : '',
     u.air ? 'fills his air' : '', u.cure ? 'ends ' + u.cure.map((c) => CURES[c] || c).join(', ') : '', u.luckroll ? 'rare drops come more often for a minute' : '', u.xp && W.levels ? `+${u.xp} XP` : '', u.checkpoint ? 'saves here' : '', u.warp === 'home' ? 'back to the last checkpoint' : u.warp === 'rewind' ? 'back to where he stood 5 seconds ago' : '',
-    u.reveal && W.map ? (u.reveal === 'chests' ? 'shows the chests on the map' : 'shows the map around him') : '', u.companion && W.friends && FRIEND[u.companion] ? FRIEND[u.companion] : '', u.powerup || u.throw ? String(info.desc || '').replace(/\.$/, '') : ''].filter(Boolean);
+    u.reveal && W.map ? (u.reveal === 'chests' ? 'shows the chests on the map' : 'shows the map around him') : '', (u.companion && W.friends && FRIEND[u.companion]) || (u.companion && W.helpers && HELPER[u.companion]) || '', u.powerup || u.throw ? String(info.desc || '').replace(/\.$/, '') : ''].filter(Boolean);
   const t = words.join(', '); return { hearts, list, secs, meal: !!u.meal, random, text: t ? t[0].toUpperCase() + t.slice(1) : info?.use ? 'It does nothing here' : String(info?.desc || ''), works: !!info?.use && !!t };
 }

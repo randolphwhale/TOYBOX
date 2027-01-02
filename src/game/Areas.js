@@ -43,7 +43,7 @@ export const memories=[
  ['gear','Equipment','Weapons, ammunition and selected slot'],
  ['deck','Magic','Deck, spell levels and mana'],
  ['pals','Companions','Travelling pals'],
- ['rpg','Levels and quests','XP, levels, stats, equipment and quest progress'],
+ ['rpg','Levels, stats and the bag','XP, levels, stats, skills, the bag and who travels with him'],
  ['pets','Pets and battles','Party, storage and trainer records'],
  ['home','Home','Rooms, furniture, décor and bag'],
  ['flags','Story flags','Named flags and saved variables']
@@ -64,7 +64,7 @@ export function memoryPolicy(l,game){
  }
  return {...policy,...a?.memory};
 }
-// Prime lazy chunks *before* entering play, even in rooms with no pedestal or RPG part.
+// Prime lazy chunks *before* entering play, even in rooms with no pedestal.
 export function bringSystems(l,save){
  if(!save||(!l.ext?.atlas&&!save._journey))return;
  const policy=memoryPolicy(l,save._journey?.policy),level=save._journey?.level||'test';
@@ -76,9 +76,6 @@ export function bringSystems(l,save){
  }
  if(record('pets')?.party?.some(p=>p?.species)){
    l.ext||={};l.ext.battle={...l.ext.battle,travellingParty:true};
- }
- if(record('rpg')?.rpg?.lvl){
-   l.ext||={};l.ext.rpg={...l.ext.rpg,travellingHero:true};
  }
 }
 export function roomLinks(l){

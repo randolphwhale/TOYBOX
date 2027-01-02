@@ -4,7 +4,6 @@ import { h } from './dom.js';
 import { icon } from './icons.js';
 import { SetExt, Batch } from './History.js';
 import { mainArea } from '../game/forPlay.js';
-import { rpgTools } from '../packs/heads/rpg.js';
 import * as G from '../systems/items/gives.js';
 import { BUILTIN_LOOT, lootTable as findTable, previewRewards } from '../systems/items/tables.js';
 import { bonusRows, partsHere } from './bonusRows.js';
@@ -47,7 +46,6 @@ const pair = (vals, lo, hi, commit, label) => { const box = vals.map((v, i) => h
 // s: the setting (insideOf), edit(fn(setting), label): changes it, plain(): back to slots. The rest comes from insideSection.js
 export function lootTable(el, c, { s, key, edit, live, plain, slot, picker, pieceName, itemCard, isOpen, openAt, inset }) {
   const level = c.ed.store.getLevel(), tables = tablesHere(level), again = () => c.ui.schedulePanel(true), shared = typeof s.table === 'string' ? s.table : null;
-  const rpg = rpgTools(c.ed, again), kit = rpg.on && rpg.kit; // where the older RPG kit runs, gear still has a quality and a level
   const builtin = BUILTIN_LOOT, table = shared ? tables[shared] || findTable(shared) : s.table, mine = !shared || !!tables[shared];
   const change = (fn, label) => (shared ? changeShared(c, shared, (l) => fn(l[shared]), label) : edit((x) => fn(x.table), label)), slide = (fn) => { if (!shared) live((x) => fn(x.table)); };
   const row = (label, ctl, tip) => el.append(c.row(label, ctl, false, tip)), copy = () => edit((x) => { x.table = structuredClone(table); delete x.table.label; }, 'Its own table');
@@ -82,11 +80,7 @@ export function lootTable(el, c, { s, key, edit, live, plain, slot, picker, piec
     const at = (t) => (list === 'g' ? t.guaranteed : t.entries)[i], on = (fn, l) => change((t) => { if (at(t)) fn(at(t)); }, l), live1 = (fn) => slide((t) => { if (at(t)) fn(at(t)); }), rows = [], g = giveOf(e);
     if (list === 'e') rows.push(c.row('Chance', c.control({ type: 'number', min: 0, max: 100, soft: [0, 100], hard: [0, 100], step: 1, unit: '%' }, [Math.round(chanceOf(table, i) * 10) / 10], { live: (v) => slide((t) => setChance(t, i, v)), commit: (v) => change((t) => setChance(t, i, v), 'Chance') }, { key: 'inside_w' + key(list + i), label: 'Chance' }), false, 'How often this one is drawn. The others make room, “Nothing” first.'));
     if (g !== 'nothing' && !isGear(e) && !/^(table|clothes):/.test(g)) rows.push(c.row('How many', pair(amounts(e), 1, e.piece ? MAX_COUNT : 9999, (n) => on((o) => { o.n = n; }, 'How many'), 'How many'), false, 'A number between these two, each time.'));
-    if (kit && isGear(e)) {
-      const own = Array.isArray(e.lvl); rows.push(c.row('Its level', c.control({ type: 'select', options: [{ value: 'as', label: 'As the enemy, chest or Lad' }, { value: 'own', label: 'Between two levels' }] }, [own ? 'own' : 'as'], { commit: (v) => on((o) => { if (v === 'own') o.lvl = [1, 10]; else delete o.lvl; }, 'Gear level') }), false, 'The level of the weapon or clothes that come out.'));
-      if (own) rows.push(c.row('Levels', pair(e.lvl, 1, 50, (n) => on((o) => { o.lvl = n; }, 'Gear level'), 'Level'), false, 'A level between these two.'));
-    }
-    if (!kit && !e.piece) rows.push(...bonusRows(c, e, (fn, l) => on(fn, l)));
+    if (!e.piece) rows.push(...bonusRows(c, e, (fn, l) => on(fn, l)));
     const out = () => { openAt(null); change((t) => { if (list === 'e') dropEntry(t, i); else { t.guaranteed.splice(i, 1); if (!t.guaranteed.length) delete t.guaranteed; } }, `Take ${nameOf(e)} out`); };
     return itemCard({ entry: e, name: nameOf(e), id: list + i, on, live: live1, out, rows });
   }
@@ -97,7 +91,7 @@ export function lootTable(el, c, { s, key, edit, live, plain, slot, picker, piec
     if ((table.entries || []).some(isGear)) row('Gear at least', c.control({ type: 'select', options: [0, 1, 2, 3, 4, 5, 6, 8, 10, 15, 20].concat(table.pity || []).filter((v, i, a) => a.indexOf(v) === i).sort((a, b) => a - b).map((v) => ({ value: v, label: v ? (v === 1 ? 'Every draw' : `Every ${v} draws`) : 'Only by chance' })) }, [table.pity || 0], { commit: (v) => change((t) => { if (v) t.pity = v; else delete t.pity; }, 'Gear at least') }), 'After this many draws without a weapon or clothes, the next one is.');
   }
   const of = JSON.stringify(table), roll = () => {
-    const got = {}; Object.assign(got, kit ? kit.loot.previewTable(table, { loot: tables }, 100, (Date.now() & 0xffff) | 1) : previewRewards(table, { loot: tables }));
+    const got = {}; Object.assign(got, previewRewards(table, { loot: tables }));
     rolled = { of, got }; again();
   };
   el.append(h('div', { class: 'tb-in-does' },

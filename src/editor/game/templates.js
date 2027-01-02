@@ -295,7 +295,7 @@ function grandPrix(o = {}) {
 function creatureQuest(o = {}) {
   const levels = { town: makeTown({ name: 'Acorn Town' }), r1: makeRoute({ name: 'Route 1: Clover Lane', seed: 21, pidPrefix: 'r1-' }), r2: makeRoute({ name: 'Route 2: Mossy Hollow', seed: 37, themeIndex: 1, length: 7, pidPrefix: 'r2-', guide: 'Ranger Fern', guideLine: 'The hollow Pals are shy. Keep going and you will find the rival at the end!' }), ring: makeArena({ name: "Rowan's Ring" }) };
   const g = makeGame({ ...meta(o), title: o.title || 'Pal Quest', levels, worlds: [{ id: 'w1', name: 'Acorn Region', hub: null, levels: ['r1', 'r2', 'ring'], select: 'hub', chain: true, color: WORLD_COLORS[1] }],
-    systems: { battle: { partySize: 6 }, rpg: { levels: true } }, saveSlots: 3,
+    systems: { battle: { partySize: 6 } }, saveSlots: 3,
     story: { dialogues: {}, cutscenes: {}, intro: [{ text: 'Today you get your very first Pal!' }, { text: 'Explore the routes, make friends, and beat Rival Rowan at the ring.' }], outro: [{ text: 'Champion of Acorn Region! Your Pals cheer as one.' }] },
     titleScreen: { bg: 'r1', logo: o.title || 'Pal Quest', style: 'rounded', color: 0x52c76a, color2: 0xffc61a, particles: 'leaves' },
     credits: { sections: [{ title: 'Made by', names: [o.author || 'You'] }] } });
@@ -323,7 +323,7 @@ function mixedBag(o = {}) {
     challenge: makeCourse({ name: 'Expert Run', seed: 77, difficulty: 0.85, steps: 8, themeIndex: 4, pidPrefix: 'mx-' }),
   };
   const g = makeGame({ ...meta(o), title: o.title || 'Toy Box of Everything', levels, worlds: [{ id: 'w1', name: 'Everything', levels: Object.keys(levels), select: 'hub', chain: false, color: WORLD_COLORS[3] }],
-    systems: { kart: true, battle: true, rpg: true, home: true, challenge: true }, saveSlots: 3,
+    systems: { kart: true, battle: true, home: true, challenge: true }, saveSlots: 3,
     titleScreen: { logo: o.title || 'Toy Box of Everything', style: 'paper', color: 0x9b6bff, color2: 0xffc61a, particles: 'confetti' },
     credits: { sections: [{ title: 'Made by', names: [o.author || 'You'] }] } });
   addHub(g, 'w1', { name: 'Everything Plaza', seed: 9 }); g.titleScreen.bg = 'hub_w1';
@@ -335,9 +335,9 @@ export const GAME_STARTERS = [
   { id: 'hub', label: 'Hub adventure', icon: 'map', color: '#4fb4ff', kits: [], blurb: 'A platformer with two worlds, a plaza hub in each, six courses and a star gate between the worlds.', build: hubAdventure },
   { id: 'challenge', label: 'Challenge pack', icon: 'flag', color: '#ff9a2e', kits: ['challenge'], blurb: 'Eight short courses that get harder, picked from a map screen, one after another.', build: coursePack },
   { id: 'grandprix', label: 'Racing cup', icon: 'vehicles', color: '#ff5a7a', kits: ['kart'], blurb: 'One cup of four race tracks with laps, rivals and a finish line. Kart kit on.', build: grandPrix },
-  { id: 'creature', label: 'Pet adventure', icon: 'characters', color: '#52c76a', kits: ['battle', 'rpg'], blurb: 'A town hub with a Pal Den, two routes full of Pals and a rival waiting at the ring.', build: creatureQuest },
+  { id: 'creature', label: 'Pet adventure', icon: 'characters', color: '#52c76a', kits: ['battle'], blurb: 'A town hub with a Pal Den, two routes full of Pals and a rival waiting at the ring.', build: creatureQuest },
   { id: 'cosy', label: 'Cosy village', icon: 'heart', color: '#2ec4b6', kits: ['home'], blurb: 'A village to live in: townsfolk, gardens and dig spots. No finish line, just a home.', build: cosyVillage },
-  { id: 'mixed', label: 'Mixed bag', icon: 'toybox', color: '#9b6bff', kits: ['kart', 'battle', 'rpg', 'home', 'challenge'], blurb: 'One plaza with a door to a mini course, race, route, arena and expert run.', build: mixedBag },
+  { id: 'mixed', label: 'Mixed bag', icon: 'toybox', color: '#9b6bff', kits: ['kart', 'battle', 'home', 'challenge'], blurb: 'One plaza with a door to a mini course, race, route, arena and expert run.', build: mixedBag },
 ];
 // W4K: built-ins + templates registered by kits (./templateRegistry.js); a registered id never shadows a built-in
 export { registerGameTemplate, registerLevelTemplate } from './templateRegistry.js';

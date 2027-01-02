@@ -64,8 +64,4 @@ for (const show of ['number', 'bar']) { // ---- points
   const s = play(undefined, [], { systems: { damage: { on: true } } }); assert.equal(s.w.ctx.kits?.rpg, undefined, 'numbers bring no RPG');
 } ok('damage numbers stand on their own');
 
-{ // ---- RPG on: its own HP, as before
-  const s = play({ show: 'bar', max: 500, hit: 50 }, [], { systems: { rpg: { on: true } } }), { ensureKits } = await import('../../../src/kits/load.js').then((m) => ({ ensureKits: m.ensureKits || m.loadKits })).catch(() => ({}));
-  if (s.w.ctx.kits?.rpg) { s.run(3); assert.deepEqual([s.g.maxHearts, s.g.healthKind.show], [3, 'hearts']); } else console.log('   (the RPG kit is not loaded headless here:', !!ensureKits, ')');
-} ok('RPG keeps its own health');
 console.log(`\n${n} checks passed`);

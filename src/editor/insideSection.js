@@ -10,7 +10,6 @@ import { clothesSection } from './wardrobe/clothesPick.js';
 import { SIZES, hasFixedSizes, sizeOf, sizePatch, sizedName } from '../parts/sizes.js';
 import { effective, speciesMark } from './species.js';
 import { bonusRows, takesBonus } from './bonusRows.js';
-import { rpgTools } from '../packs/heads/rpg.js';
 import { lootTable, tablesHere, TABLE_CSS } from './insideTable.js';
 import { tableFrom, itemsFrom, isTable, addEntry } from '../parts/lootRules.js';
 import { WHEN, REPEATS, MAX_DEPTH, MAX_SLOTS, MAX_COUNT, whenFor, insideOf, holdsAny, countOf, fitsInside } from '../parts/insideRules.js';
@@ -110,7 +109,6 @@ function holder(el, c, { type, props, path, put, slide, mixed = false, unloot = 
       items.length < MAX_SLOTS ? slot({ class: 'tb-in-slot empty', 'data-slot': 'add', 'aria-label': 'Put a piece inside', 'data-tip': 'Put a piece inside', 'data-sub': 'Click to choose one, or drag one here from the pieces on the left', html: icon('plus', 24), onclick: () => picker(c, `What goes inside ${path.length ? 'the ' + name : c.multi ? name : 'the ' + name}?`, add) }, add) : null));
     if (mixed) el.append(h('p', { class: 'tb-xnote' }, 'These hold different things. What you add goes into each of them.'));
     else if (!items.length && !path.length) el.append(h('p', { class: 'tb-xnote' }, 'Pick a piece or drag one here. It pops out while playing.'));
-    if (!mixed && !path.length && def.category === 'enemies' && rpgTools(c.ed, () => c.ui.schedulePanel(true)).on) el.append(h('p', { class: 'tb-xnote' }, 'The usual RPG loot comes as well. A loot table takes its place.'));
     items.forEach((it, i) => { if (isOpen(i)) { const on = (fn, label) => put((x) => { if (x.items[i]) fn(x.items[i]); }, label), live = (fn) => slide((x) => { if (x.items[i]) fn(x.items[i]); });
       el.append(itemCard(c, it, { name: nameOf(c, it), id: key(i), on, live, again: () => picker(c, `Instead of the ${defOf(c, it.piece)?.label || it.piece}`, (id) => swap(i, id)), nested: path.length + 1 < MAX_DEPTH && nested(it, i, on, live),
         out: () => { open = { id: null, path: '' }; put((x) => { x.items.splice(i, 1); }, `Take ${defOf(c, it.piece)?.label || 'piece'} out`); } })); } });

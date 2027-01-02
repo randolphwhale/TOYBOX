@@ -77,10 +77,7 @@ export function inherit(book,source,dest){
   const copy=key=>{if(src[key]!=null)dst[key]=structuredClone(src[key])};
   if(book.keepPets){copy('party');copy('battle')}
   if(book.keepHome)copy('home');
-  if(book.keepHero&&src.rpg){
-   const keys=['v','lvl','xp','pts','alloc','skillPts','skills','bag','gear','equip','weaponGear','party'];
-   dst.rpg=structuredClone(Object.fromEntries(keys.filter(k=>Object.hasOwn(src.rpg,k)).map(k=>[k,src.rpg[k]])));
-  }
+  if(book.keepHero)for(const k of ['growth','helpers','bag','bonuses'])copy(k);
  };
  transfer(source.data,dest.data);
  if(book.keepPairs&&source.data.friendships)dest.data.friendships=structuredClone(source.data.friendships);

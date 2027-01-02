@@ -60,10 +60,9 @@ ok('shrines and gates');
 }
 ok('what effects can do');
 
-{ // dying at a checkpoint, a game, the RPG kit
+{ // dying at a checkpoint, a game
   const s = world([P('checkpoint', [6, 0, 0], {})], { stats: on, skills: on, onDeath: 'checkpoint' }), G = s.w.ctx.growth; G.givePoints(1); G.spend('might'); s.p.teleport({ x: 6, y: 0.05, z: 0 }); s.run(15); G.givePoints(3); G.spend('might'); G.givePoints(1, 'skill'); G.learn('scrappy'); s.p.kill('test'); s.run(150); assert.deepEqual([G.own('might'), G.points('stat'), G.knows('scrappy')], [1, 0, false]); assert.equal(+s.w.ctx.effects.total('melee').toFixed(2), 1.04); assert.deepEqual(s.errs, []);
   const g = emptyGame('T'); g.options.stats = { on: true, list: [{ id: 'charm', label: 'Charm', x: 1 }] }; g.options.skills = { on: false, list: [] }; const o = validateGame(JSON.parse(JSON.stringify(g))).game.options; assert.equal(o.stats.list[0].id, 'charm'); assert.deepEqual(o.skills, { on: false });
-  const r = world([shrine({ mode: 'point' })], { stats: on }, { rpg: { on: true } }); assert.equal(r.w.ctx.growth, null); assert.equal(r.w.ctx.journal.any, false); assert.deepEqual(r.errs, []);
 }
-ok('dying, a game, the RPG kit');
+ok('dying, a game');
 console.log(n + ' groups passed');

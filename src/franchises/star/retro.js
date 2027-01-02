@@ -138,20 +138,9 @@ export function trackPiece(base, spec = {}) {
 }
 
 // ---------------------------------------------------------------- RPG: townsfolk as quest givers
-const nrm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
 export function asGiver(def) {
   if (!def || typeof def.create !== 'function' || def._giver) return def;
-  const make = def.create; def._giver = true; def.questGiver = true; def.tags = [...new Set([...(def.tags || []), 'quest giver'])];
-  def.create = (part, ctx) => {
-    const e = make(part, ctx); if (!e) return e;
-    Object.defineProperty(e, 'rpgQuestId', { configurable: true, set() {}, get() {
-      const r = this.ctx?.kits?.rpg; if (!r?.quests || typeof r.questState !== 'function') return null;
-      const me = nrm(this.displayName); let none = null;
-      for (const [id, d] of r.quests) { if (!d?.giver || nrm(d.giver) !== me) continue; const st = r.questState(id); if (st === 'active') return id; if (st === 'none' && !none) none = id; }
-      return none;
-    } });
-    return e;
-  };
+  def._giver = true; def.questGiver = true; def.tags = [...new Set([...(def.tags || []), 'quest giver'])]; // who asks for what: play/quests.js finds them by name
   return def;
 }
 export function markStructural(defs, ids, reason = 'structural clockwork: part of the course (a blast or a power star still breaks it)') {

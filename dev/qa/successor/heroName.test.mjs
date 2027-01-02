@@ -8,7 +8,7 @@ let bad = 0; const test = (name, f) => { try { f(); console.log('ok   ' + name);
 const store = new Map(); globalThis.localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) };
 await engine();
 const { LevelStore } = await import('../../../src/core/LevelStore.js'), { validateGame } = await import('../../../src/game/GameProject.js');
-const { getHero, loadHeroData, HEROES, DEFAULT_HERO } = await import('../../../src/systems/heroes.js'), { renameSkills } = await import('../../../src/core/heroIds.js'), { nodeById } = await import('../../../src/kits/rpg/data/skills.js');
+const { getHero, loadHeroData, HEROES, DEFAULT_HERO } = await import('../../../src/systems/heroes.js');
 
 const found = oldNames();
 for (const { file, text, hits, inName } of found) {
@@ -34,9 +34,5 @@ test('an old game keeps its starting hero', () => assert.equal(validateGame({ fo
 test('a saved outfit and pick from before still load', () => {
   store.set('toybox.hero.v1', JSON.stringify({ v: 1, hero: 'pip', outfit: { on: true, hat: 'knight', colors: {} } }));
   const d = loadHeroData(); assert.equal(d.hero, 'lad'); assert.equal(d.outfit.hat, 'knight');
-});
-test('skills learnt under the old name are kept', () => {
-  const s = renameSkills({ pip: ['pip.move1', 'pip.move2'], nova: ['nova.move1'] }); assert.deepEqual(s, { nova: ['nova.move1'], lad: ['lad.move1', 'lad.move2'] });
-  for (const id of s.lad) assert(nodeById(id), id + ' is a skill of his');
 });
 console.log(bad ? `${bad} failed` : 'all passed'); process.exit(bad ? 1 : 0);

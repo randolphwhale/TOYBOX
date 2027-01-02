@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { mkWorld, P, flat, registry } from '../../A/movement.lib.mjs';
 await registry.ensureAll?.();
-const C = await import('../../../src/core/goals.js'), { kitsFor } = await import('../../../src/kits/load.js'), { giveGame, settle } = await import('../../../src/game/forPlay.js'), { QUEST_TEMPLATES } = await import('../../../src/kits/rpg/data/quests.js');
+const C = await import('../../../src/core/goals.js'), { kitsFor } = await import('../../../src/kits/load.js'), { giveGame, settle } = await import('../../../src/game/forPlay.js'), { QUEST_TEMPLATES } = await import('./oldQuests.fixture.mjs');
 let n = 0; const ok = (name) => { n++; console.log('ok ' + name); };
 const world = (parts = [], settings = {}, ext) => { const s = mkWorld([...flat(), ...parts], undefined, undefined, { settings, ext }); s.settle(5); s.Q = s.w.ctx.quests; s.O = s.w.ctx.objectives; return s; }, one = (s, t, k = 0) => s.w.entities.filter((e) => e.part?.type === t)[k], clean = (s) => { assert.deepEqual(s.errs, []); assert.deepEqual(Object.keys(s.w.ctx.kits || {}), []); };
 const giver = (name, at = [3, 0, 0], more = {}) => P('rpg_quest_giver', at, { props: { name, wander: 0, ...more } }), Q1 = (q) => ({ quests: { q: { name: 'Errand', ...q } } });

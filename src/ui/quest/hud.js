@@ -33,7 +33,7 @@ export function createQuestHud(ctx, Q) {
   host.appendChild(root); const drawn = mirror(root, { hud: true });
   const $ = (s) => root.querySelector(s);
   const el = { abs: $('.mvq-abs'), mk: $('.mvq-mapk'), hint: $('.mvq-hint'), hic: $('.mvq-hint .ic'), htx: $('.mvq-hint .tx'), hpr: $('.mvq-hint .pr'), hprb: $('.mvq-hint .pr b'), flash: $('.mvq-flash'), ban: $('.mvq-banner'), area: $('.mvq-area'), mini: $('.mvq-mini') };
-  const mapOn = Q.cfg.map !== false; const rpgOwnsKey = () => !!ctx.kits?.rpg && !(getBindings()?.codesFor?.('map', 'foot') || []).length;
+  const mapOn = Q.cfg.map !== false;
   let ver = -1, hintKey = '', mapT = 0, t = 0; const banQ = [];
   let banT = 0;
   function renderBar() {
@@ -41,7 +41,7 @@ export function createQuestHud(ctx, Q) {
     el.abs.innerHTML = owned.map((id) => { const d = ABILITIES[id]; return `<span class="mvq-ab${Q._newAb === id ? ' new' : ''}" title="${esc(d.label)}" style="background:${hexCss(d.color)}">${questIconSVG(d.icon, 16, '#fff')}</span>`; }).join('')
       + (energyNeeded ? `<span class="mvq-en">${Array.from({ length: Q.energy.max }, () => '<i><b></b></i>').join('')}</span>` : '');
     el.abs.style.display = owned.length ? '' : 'none';
-    el.mk.innerHTML = mapOn && !rpgOwnsKey() ? `${mapKeyHTML()}${questIconSVG('map', 16, '#a8702a')} ${Q.pct()}%` : `${questIconSVG('map', 16, '#a8702a')} ${Q.pct()}%`;
+    el.mk.innerHTML = mapOn ? `${mapKeyHTML()}${questIconSVG('map', 16, '#a8702a')} ${Q.pct()}%` : `${questIconSVG('map', 16, '#a8702a')} ${Q.pct()}%`;
     Q._newAb = null;
   }
   function energyFrame() {
@@ -64,7 +64,7 @@ export function createQuestHud(ctx, Q) {
   const onKey = (e) => {
     if (!mapOn || e.repeat || anyOpen() || ctx.journal?.has?.('map')) return; // the journal hears the key itself
     const tg = e.target; if (tg && (tg.tagName === 'INPUT' || tg.tagName === 'TEXTAREA' || tg.isContentEditable)) return;
-    if (!mapCodes().includes(e.code) || rpgOwnsKey()) return;
+    if (!mapCodes().includes(e.code)) return;
     if (!ctx.player || ctx.player.dead) return;
     e.preventDefault(); Q.openMap();
   };

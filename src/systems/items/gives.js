@@ -1,5 +1,5 @@
 // What an entry of a loot table gives, for the maker: its name, its picture, and everything there is to pick from.
-// Used by the "Inside" section (src/editor/insideTable.js) and the RPG window (ui/rpg/editor.js).
+// Used by the "Inside" section (src/editor/insideTable.js).
 import { clothesName } from '../../play/player/ladwear.js';
 import { allWeapons } from '../api.js';
 import { FRANCHISE_IDS } from '../../core/constants.js';

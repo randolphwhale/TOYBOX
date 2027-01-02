@@ -12,7 +12,6 @@ const SIGHT = 15, POST = 'rpg_signpost';
 const pack = (a) => { let s = ''; for (let i = 0; i < a.length; i += 6) { let v = 0; for (let k = 0; k < 6; k++) if (a[i + k]) v |= 1 << k; s += String.fromCharCode(48 + v); } return s; };
 const unpack = (s, n) => { const a = new Uint8Array(n); for (let i = 0; i < n; i++) a[i] = ((s.charCodeAt((i / 6) | 0) - 48) >> (i % 6)) & 1; return a; };
 export function createMap(ctx) {
-  if (ctx.kits?.rpg) return null; // its own, until it goes
   const level = ctx.level || {}, cfg = mapOf(ctx.settings || level.settings, level), rooms = () => { const Q = ctx.kits?.quest; return Q?.cfg?.map !== false && Q?.rooms?.length && Q.drawMap ? Q : null; };
   const defOf = (t) => ctx.registry?.getDef?.(t) || null, on = cfg.on ?? (!!asksForMap({ ...level, settings: ctx.settings || level.settings }) || !!rooms());
   const here = (id = ctx.gameInfo?.levelId || level.name || 'level', l = level) => { let r = null; try { r = l.ext?.atlas ? currentRoom(l) : null; } catch (e) { /* one area */ } return r ? `${id}/${r}` : String(id); }, key = here(), mem = (ctx._mapMem ||= {});

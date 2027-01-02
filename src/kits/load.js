@@ -9,12 +9,12 @@ import { eachInside } from '../parts/insideRules.js';
 import { eachTablePiece, tablesOf } from '../parts/lootRules.js';
 import { needsHome, isHomePiece } from '../systems/furniture.js';
 import { isKartPiece } from '../parts/ownKarts.js';
-export const KIT_NAMES = ['kart', 'battle', 'cards', 'home', 'rpg', 'challenge', 'quest', 'view', 'mode', 'puzzle'];
+export const KIT_NAMES = ['kart', 'battle', 'cards', 'home', 'challenge', 'quest', 'view', 'mode', 'puzzle'];
 // part-type prefixes per kit (a part whose type starts with one makes the level use that kit); level.ext[<name>] does too
-export const KIT_PREFIX = { kart: ['kart_', 'kt_'], battle: ['bt_'], cards: ['card_'], home: ['home_'], rpg: ['rpg_'], challenge: ['ch_'], quest: ['mv_'], view: ['vw_'], mode: ['md_'], puzzle: ['pz_'] };
+export const KIT_PREFIX = { kart: ['kart_', 'kt_'], battle: ['bt_'], cards: ['card_'], home: ['home_'], challenge: ['ch_'], quest: ['mv_'], view: ['vw_'], mode: ['md_'], puzzle: ['pz_'] };
 const IMPORTERS = {
   kart: () => import('./kart/index.js'), battle: () => import('./battle/index.js'), cards: () => import('./cards/index.js'),
-  home: () => import('./home/index.js'), rpg: () => import('./rpg/index.js'), challenge: () => import('./challenge/index.js'),
+  home: () => import('./home/index.js'), challenge: () => import('./challenge/index.js'),
   quest: () => import('./quest/index.js'), view: () => import('./view/index.js'), mode: () => import('./mode/index.js'),
   puzzle: () => import('./puzzle/index.js'),
 };
@@ -23,13 +23,12 @@ import * as k_kart from './kart/index.js';
 import * as k_battle from './battle/index.js';
 import * as k_cards from './cards/index.js';
 import * as k_home from './home/index.js';
-import * as k_rpg from './rpg/index.js';
 import * as k_challenge from './challenge/index.js';
 import * as k_quest from './quest/index.js';
 import * as k_view from './view/index.js';
 import * as k_mode from './mode/index.js';
 import * as k_puzzle from './puzzle/index.js';
-const EAGER = { kart: k_kart, battle: k_battle, cards: k_cards, home: k_home, rpg: k_rpg, challenge: k_challenge, quest: k_quest, view: k_view, mode: k_mode, puzzle: k_puzzle };
+const EAGER = { kart: k_kart, battle: k_battle, cards: k_cards, home: k_home, challenge: k_challenge, quest: k_quest, view: k_view, mode: k_mode, puzzle: k_puzzle };
 /* @eager-end */
 const loaded = new Map(EAGER ? Object.entries(EAGER) : []);
 const loading = new Map();
@@ -40,8 +39,7 @@ export function useKit(n) { if (KIT_NAMES.includes(n)) extraUse.add(n); }
 // Discovery runs before lazy definitions exist. Resolve placed and scripted parts
 // with the same conventions, including franchise-prefixed skins.
 const prefixKit = new Map(Object.entries(KIT_PREFIX).flatMap(([k, names]) => names.map(n => [n, k])));
-const ALONE = new Set(['rpg_level_zone', 'rpg_level_gate', 'rpg_stat_shrine', 'rpg_loot_chest', 'rpg_drop', 'rpg_rest_spot', 'rpg_quest_giver', 'rpg_map_marker', 'rpg_signpost']); // these work without the kit their name belongs to (systems/toughness.js, play/growth.js, play/loot.js, play/quests.js, play/map.js)
-const byId = (type) => ALONE.has(type) ? undefined : prefixKit.get(type.slice(0, type.indexOf('_') + 1)) || (isKartPiece(type) ? 'kart' : isHomePiece(type) ? 'home' : undefined);
+const byId = (type) => prefixKit.get(type.slice(0, type.indexOf('_') + 1)) || (isKartPiece(type) ? 'kart' : isHomePiece(type) ? 'home' : undefined);
 const actions = {
   battle: 'givePet healParty startBattle',
   cards: 'giveCardPack giveCard giveLint openBinder startDuel',
@@ -64,7 +62,7 @@ function requiredKits(level, running = false) {
   if (!level) return used;
   for (const name of KIT_NAMES) {
     const value = level.ext?.[name];
-    if (value && (typeof value !== 'object' || Object.keys(value).some((k) => name !== 'rpg' || !['quests', 'loot'].includes(k)))) used.add(name); // quests and loot tables of an older RPG level work without the kit
+    if (value && (typeof value !== 'object' || Object.keys(value).length)) used.add(name);
   }
   function part(type, props) {
     if (typeof type !== 'string') return;
@@ -90,7 +88,6 @@ function requiredKits(level, running = false) {
     if (typeof verb === 'string') {
       const kit = actionKit.get(verb);
       if (kit) used.add(kit);
-      if (/^rpg[A-Z]/.test(verb)) used.add('rpg');
       if (verb === 'spawn') part(x.part ?? x.type ?? x.value, x.props);
     }
     for (const value of Object.values(x)) scan(value, depth + 1);

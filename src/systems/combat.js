@@ -34,7 +34,7 @@
 //       rising chirp, >= 0.35 s x pace), commit (rim colour: yellow parry / red dodge / blue stomp), recover (poise damage x2).
 //       pace() -> 1.4 gentle | 1 normal | 0.75 sharp (level setting combatPace) scales every wind-up.
 //   softTarget() -> Entity|null   nearest foe within 9 m near the stick / camera direction (ground ring tint); lunges curve to it.
-//   addDamageMod(fn(hit, target, ctx) -> hit|void) -> remove   damage modifier stage (RPG kit: ctx.kits.rpg.modifyDamage too).
+//   addDamageMod(fn(hit, target, ctx) -> hit|void) -> remove   damage modifier stage.
 //   emit(name, payload)            ctx.events: weaponSwing, weaponShot, weaponHit, parry, weaponSwap, chargeFull, guarded,
 //       weakHit, poiseBreak, combatKill {entity, hit, source}, telegraph {entity, counter, windup}.  squad (director.js squadDirector): commit tokens (B9.2).
 import { hitview, seeHit } from './hitview.js';
@@ -168,10 +168,9 @@ export function createCombat(ctx) {
         }
       }
       // damage modifier stage (RPG kit + registered mods)
-      if (damageMods.length || ctx.kits?.rpg?.modifyDamage) {
+      if (damageMods.length) {
         let x = edit();
         for (const fn of damageMods) { try { const r = fn(x, e, ctx); if (r && typeof r === 'object') x = r; } catch (err) { logOnce('damageMod', err); } }
-        try { const r = ctx.kits?.rpg?.modifyDamage?.(x, e, ctx); if (r && typeof r === 'object') x = r; } catch (err) { logOnce('rpg.modifyDamage', err); }
         h = x;
       }
       if (hit.mark && ps) data.mark = true;

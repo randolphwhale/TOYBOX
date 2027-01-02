@@ -5,15 +5,15 @@
 //   offer(npc) -> a talk, when someone has something to say about a quest    marker(npc) 'give' | 'busy' | 'ready' | null
 //   use(place) / verb(place): a place where something is used
 // How far he is, is in the save (data.quests: { id: { st, i, n, have, done: [steps], off } }), so a quest goes on in the next level.
-// Quests of the older RPG kit are read here too, unless that kit runs: then it plays them itself.
+// The quests of older RPG levels (ext.rpg.quests) are read here too.
 import { cleanQuests, describeObjective, goalOf, mergeGoals, oldQuests, rewardText } from '../core/goals.js';
 import { matchesSchedule } from '../systems/calendar.js';
 import { npcHub } from '../systems/npc.js';
 
 const low = (v) => String(v ?? '').trim().toLowerCase().replace(/\s+/g, '_');
 export function createQuests(ctx) {
-  const kit = !!ctx.kits?.rpg, O = () => ctx.objectives, mem = (ctx._questMem ||= {}), S = () => { const d = ctx.save?.data || mem; return (d.quests ||= {}); };
-  const old = kit ? {} : oldQuests(ctx.gameInfo?.game?.story?.quests, ctx.level?.ext?.rpg?.quests), defs = new Map(Object.entries(mergeGoals(old, cleanQuests(ctx.settings?.quests)))), goals = mergeGoals(ctx.settings?.goals);
+  const O = () => ctx.objectives, mem = (ctx._questMem ||= {}), S = () => { const d = ctx.save?.data || mem; return (d.quests ||= {}); };
+  const old = oldQuests(ctx.gameInfo?.game?.story?.quests, ctx.level?.ext?.rpg?.quests), defs = new Map(Object.entries(mergeGoals(old, cleanQuests(ctx.settings?.quests)))), goals = mergeGoals(ctx.settings?.goals);
   const now = new Map(), offs = [], on = (n, f) => { const off = ctx.events?.on?.(n, f); if (typeof off === 'function') offs.push(off); };
   const places = new Set(), hush = new Set(); let began = false, poll = 0, asking = null;
   const say = (t) => ctx.game?.toast?.(t), play = (n, o) => ctx.audio?.play?.(n, o), tell = (p) => { ctx.events?.emit('objective', { list: O()?.list || [], ...p }); }, fire = (k, id, n) => { try { ctx.rules?.fire?.(k, { value: id, n, groups: [id, defs.get(id)?.name].filter(Boolean) }); } catch (e) { console.error(e); } };
@@ -49,10 +49,10 @@ export function createQuests(ctx) {
     rewindSkip: true, defs, goals,
     find(v) { const k = String(v ?? ''); if (defs.has(k)) return k; const w = low(k); if (w) for (const [id, d] of defs) if (low(id) === w || low(d.name) === w) return id; return null; },
     nameOf: (v) => { const id = Q.find(v); return id ? defs.get(id).name : null; },
-    state(v) { const id = Q.find(v); return id ? S()[id]?.st || 'none' : kit && ctx.kits.rpg.quests?.has?.(String(v)) ? ctx.kits.rpg.questState(String(v)) : O()?.questState?.(v) || 'none'; },
+    state(v) { const id = Q.find(v); return id ? S()[id]?.st || 'none' : O()?.questState?.(v) || 'none'; },
     step: (v) => { const id = Q.find(v); return id ? goalAt(id) : null; },
     start(v, { quiet = false } = {}) {
-      const id = Q.find(v), d = id && defs.get(id); if (!d) return kit && ctx.kits.rpg.quests?.has?.(String(v)) ? ctx.kits.rpg.startQuest(String(v)) : !!O()?.startQuest?.(v);
+      const id = Q.find(v), d = id && defs.get(id); if (!d) return !!O()?.startQuest?.(v);
       const had = S()[id]; if (had && (had.st === 'active' || !d.repeat) || !open(d)) return false; S()[id] = { st: 'active', i: 0, n: 0, have: 0, done: [] }; if (!quiet) { say('New quest: ' + d.name); play('unlock', { pitch: 0.9 }); }
       enter(id); tell({ quest: d.name, started: true }); fire('questStep', id, 0); return true;
     },
@@ -73,10 +73,10 @@ export function createQuests(ctx) {
       }
       return [...(O()?.quests?.() || []).map((q) => ({ ...q, state: q.done ? 'done' : q.active ? 'active' : 'none' })), ...rows];
     },
-    get forStories() { return { quests: defs, questState: Q.state, curStep: Q.step, startQuest: Q.start, advance: (id, to) => S()[id]?.st === 'active' && advance(id, to) }; }, // game/Threads.js
+    get forStories() { return { companions: ctx.helpers?.list, quests: defs, questState: Q.state, curStep: Q.step, startQuest: Q.start, advance: (id, to) => S()[id]?.st === 'active' && advance(id, to) }; }, // game/Threads.js
     // ---- people
     // the quest someone has something to say about: the one he can take or is on, else the last he did
-    of(npc) { if (kit) return null; const own = npc.questList?.length ? npc.questList.map((x) => Q.find(x)).filter(Boolean) : [...defs].filter(([, d]) => d.start !== 'rule' && his(npc, d.giver)).map(([id]) => id), st = (id) => Q.state(id); return own.find((id) => st(id) === 'active') || own.find((id) => st(id) === 'none' && defs.get(id).start !== 'level' && open(defs.get(id))) || own.find((id) => st(id) === 'none') || own.find((id) => defs.get(id).repeat && open(defs.get(id))) || own[own.length - 1] || null; },
+    of(npc) { const own = npc.questList?.length ? npc.questList.map((x) => Q.find(x)).filter(Boolean) : [...defs].filter(([, d]) => d.start !== 'rule' && his(npc, d.giver)).map(([id]) => id), st = (id) => Q.state(id); return own.find((id) => st(id) === 'active') || own.find((id) => st(id) === 'none' && defs.get(id).start !== 'level' && open(defs.get(id))) || own.find((id) => st(id) === 'none') || own.find((id) => defs.get(id).repeat && open(defs.get(id))) || own[own.length - 1] || null; },
     waitsFor(npc) { for (const [id, { g, ob }] of now) if (ob && ((g.type === 'talk' && his(npc, g.tag)) || (g.type === 'fetch' && his(npc, g.to)))) return { id, g, ob, ready: g.type === 'talk' || O().ready(ob) }; return null; },
     offer(npc) {
       const w = Q.waitsFor(npc); if (w?.ready) return w.g.says ? { nodes: [{ id: 'a', say: w.g.says, emote: 'happy' }] } : null; // his own lines; the end of the talk is the goal

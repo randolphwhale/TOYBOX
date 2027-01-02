@@ -166,9 +166,9 @@ if (want('showcases')) {
     check(p && Number.isFinite(p.pos.y) && p.pos.y > (lvl.settings.killY ?? -40) + 8, `${lvl.name}: hero is standing after 10 s idle (y ${p?.pos.y.toFixed(1)})`);
     for (const pt of lvl.parts) check(has(pt.type), `${lvl.name}: part type ${pt.type} exists`);
     if (/Central/.test(lvl.name)) {
-      const rpg = w.ctx.kits?.rpg, q = w.ctx.kits?.quest;
-      check(!!rpg && !!q, 'central: RPG and quest kits installed');
-      if (rpg) { rpg.startQuest?.('lo_rush_hour'); check(rpg.questState?.('lo_rush_hour') === 'active', 'central: quest 1 starts'); check(rpg.questState?.('lo_hold_the_line') === 'none', 'central: quest 2 waits'); }
+      const rpg = w.ctx.quests, q = w.ctx.kits?.quest;
+      check(!!rpg && !!q, 'central: quests and the Exploration kit are there');
+      if (rpg) { rpg.start('lo_rush_hour'); check(rpg.state('lo_rush_hour') === 'active', 'central: quest 1 starts'); check(rpg.state('lo_hold_the_line') === 'none', 'central: quest 2 waits'); }
       if (q) { const gate = es.find((e) => e.part?.type === 'mv_volt_circuit_lock'); check(!!gate && q.meets('ability:volt_circuit')?.ok === false, 'central: Circuit Lock built and closed');
         q.grant('volt_circuit'); step(w, 5); check(q.has('volt_circuit') && w.ctx.player?.suit?.id === 'volt_circuit', `central: the Circuit ability gives the suit (${w.ctx.player?.suit?.id})`); }
     }

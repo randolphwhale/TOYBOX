@@ -9,7 +9,7 @@ export const PACKS = {
   battle: { kit: 'battle', chunk: 'kit-battle', files: { kit_battle: 'parts/kit_battle.js' } },
   cards: { kit: 'cards', chunk: 'kit-cards', files: { kit_cards: 'parts/kit_cards.js' } },
   home: { kit: 'home', chunk: 'kit-home', files: { kit_home: 'parts/kit_home.js' } },
-  rpg: { kit: 'rpg', chunk: 'kit-rpg', files: { kit_rpg: 'parts/kit_rpg.js' } },
+  rpg: { kit: null, chunk: 'adventure', files: { kit_rpg: 'parts/kit_rpg.js' } },
   challenge: { kit: 'challenge', chunk: 'kit-challenge', files: { kit_challenge: 'parts/kit_challenge.js' } },
   quest: { kit: 'quest', chunk: 'kit-quest', files: { kit_quest: 'parts/kit_quest.js' } },
   view: { kit: 'view', chunk: 'kit-view', files: { kit_view: 'parts/kit_view.js' } },

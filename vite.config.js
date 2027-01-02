@@ -11,6 +11,7 @@
 //                        satchel, hatchery, athletics, heroes; src/packs/config.js) + what only they reach (their HUD / systems
 //                        not used by always-on code); loaded by registry.ensureFor / ensurePacks
 //   assets/fr-<id>.js    one per lazy franchise (src/franchises/<id>/**), loaded by registry.ensure*/loadFranchise
+//   assets/adventure.js  the rpg_ pieces: quest givers, chests, shrines, gates, companions, Wayposts (src/parts/kit_rpg.js)
 //   assets/kit-<name>.js kit engine src/kits/<name>/**, kit UI src/ui/<name>/**, kit part files (src/packs/config.js) (+ what only
 //                        they reach), for every name in KIT_NAMES; loaded by ensureKits / registry.ensureFor
 //   assets/meta.js       labels, categories, tags, descriptions, prop schemas of the franchise / pack stubs (registry.attachMeta;

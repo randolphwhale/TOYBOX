@@ -49,8 +49,7 @@ ok('rules and gates');
   const g = emptyGame('T'); g.options.levels = { on: true, top: 5, junk: 1 }; const l = (settings = {}) => settle(giveGame({ version: 1, name: 'x', settings, parts: [] }, g)).settings; assert.equal(L.levelsOf(l()).top, 5); assert.equal(L.levelsHere({ parts: [], settings: l({ levels: { on: false } }) }), false);
   const kept = validateGame(JSON.parse(JSON.stringify(g))).game.options.levels; assert.equal(kept.top, 5); assert.equal(kept.junk, undefined);
 }
-{ const s = world([foe()], on(), { rpg: { on: true } }); assert.equal(s.w.ctx.growth, null, 'the RPG kit has its own'); assert(s.w.ctx.kits.rpg.level >= 1); assert.deepEqual(s.errs, []); }
-ok('game, level, and the RPG kit');
+ok('game and level');
 
 { // dying goes back to the checkpoint, and what comes along
   const { createGrowth } = await import('../../../src/play/growth.js'), ctx = { settings: {}, level: { parts: [], settings: {} }, save: { data: { growth: { v: 1, who: { me: { lvl: 4, xp: 3 } } } } }, events: { on: () => () => {}, emit() {} } }; assert.equal(createGrowth(ctx).level, 4, 'a later level of the game knows his level'); ctx.settings = { levels: { on: false } }; assert.equal(createGrowth(ctx), null);

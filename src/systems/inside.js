@@ -13,7 +13,6 @@ import { partGroups } from '../core/LevelStore.js';
 //   ctx.inside.reached(origin, yaw, range) -> the holders waiting for a hit that a swing touches, or a spin when yaw is null (systems/combat.js: big ones are out of its reach by their middle)
 //   ctx.inside.used(e): Lad used it with the interact key (systems/npc.js, kits/home/index.js)
 //   ctx.inside.toss(item, at?): a piece that a loot table gave elsewhere (a quest, a chest's own table) lands beside `at`, or beside Lad
-//   ctx.inside.replacesLoot(e): its own loot table is given when it is beaten, so the usual RPG loot is not (kits/rpg/engine.js)
 //   ctx.inside.of(e) -> { items, when, given, ... } or null. `e.onInside(out)` is told when it empties (true) and refills (false).
 // What comes out is a picture of the piece until it lands: it cannot be touched, or touch Lad, on the way. The real piece is made
 // where it lands, so Lad always goes and picks it up himself, coins too. Only the coins of a box he bumps from below jump out of its top
@@ -74,7 +73,7 @@ export function createInside(ctx) {
 
   // ---- giving
   function start(q) {
-    if (q.loot) { const out = new V(), p = ctx.player, leafy = p?.pos && q.e.def?.foliage && rimAt(q.e, q.at, p.pos.clone().sub(q.e.pos), out); const at = leafy ? out : q.at; if (ctx.kits?.rpg) ctx.kits.rpg.spawnDrops(at, q.loot); else ctx.loot?.drop(at, q.loot); return true; }
+    if (q.loot) { const out = new V(), p = ctx.player, leafy = p?.pos && q.e.def?.foliage && rimAt(q.e, q.at, p.pos.clone().sub(q.e.pos), out); const at = leafy ? out : q.at; ctx.loot?.drop(at, q.loot); return true; }
     const def = ctx.registry?.getDef?.(q.item.piece); if (!def) { console.warn('[inside] unknown piece', q.item.piece); return true; }
     const p = ctx.player, alive = p?.pos && !p.dead, coin = q.pocket && alive;
     let part = partOf(q.item, [0, 0, 0], 0); const [sx, sy, sz] = sizeOf(def, part), r = Math.min(2, Math.max(0.3, Math.max(sx, sz) / 2)), h = Math.min(4, Math.max(0.6, sy));
@@ -167,20 +166,19 @@ export function createInside(ctx) {
     for (const { item, from: slot } of items) for (let k = 0; k < countOf(item); k++, t += isCoin(item.piece) ? STAGGER / 2 : STAGGER) S.queue.push({ t, e, item, taken, wide, pocket: jump && isCoin(item.piece), at: from, base, up, facing: e.yaw || 0, reach, skip, group: r.waiting?.find((g) => g.slot === slot && !g.used && (g.used = true))?.m });
     if (r.waiting && r.set.pick === 'one') r.waiting = null;
   };
-  // what a loot table gives this time: [its pieces, its RPG things]
+  // what a loot table gives this time: [its pieces, the rest]
   function rolled(e, table) {
-    const rpg = ctx.kits?.rpg, t = typeof table === 'string' ? sharedTable(ctx.level, table) : table;
-    if (!rpg?.rollInside && !ctx.loot) return [t ? rollPieces(t, ctx.level, ctx.rng, ctx.effects?.total('rareDrops') ?? 1).map((x) => ({ item: x.item, from: x.entry })) : [], []];
-    const got = rpg?.rollInside ? rpg.rollInside(e, table) : ctx.loot.roll(typeof table === 'string' ? table : t); return [got.filter((d) => d.kind === 'piece').map((d) => ({ item: d.item, from: d.entry })), got.filter((d) => d.kind !== 'piece')];
+    const t = typeof table === 'string' ? sharedTable(ctx.level, table) : table;
+    if (!ctx.loot) return [t ? rollPieces(t, ctx.level, ctx.rng, ctx.effects?.total('rareDrops') ?? 1).map((x) => ({ item: x.item, from: x.entry })) : [], []];
+    const got = ctx.loot.roll(typeof table === 'string' ? table : t); return [got.filter((d) => d.kind === 'piece').map((d) => ({ item: d.item, from: d.entry })), got.filter((d) => d.kind !== 'piece')];
   }
   Object.assign(S, {
     toss(item, at = null) {
       const p = ctx.player, e = at ? { pos: at.clone(), def: {}, yaw: 0 } : p, pos = at || p?.pos; if (!pos || !e) return; const f = frameAt(pos), up = upAt(f), under = ground(pos.clone().addScaledVector(up, 0.3), f, DROP, new Set([p]));
       const taken = []; for (let k = 0; k < countOf(item); k++) S.queue.push({ t: k * STAGGER, e, item, taken, wide: false, pocket: false, at: pos.clone().addScaledVector(up, 0.8), base: under ? under.pos : pos.clone(), up, facing: 0, reach: 1.2, skip: new Set([p]), group: undefined });
     },
-    replacesLoot(e) { const s = e.part?.props?.$inside && insideOf(e.def, e.part.props); return !!s?.table && s.when === 'defeated'; },
     add(e) {
-      const set = insideOf(e.def, e.part?.props); if (!set?.own || !holdsAny(set) || recOf(e)) return;
+      const set = insideOf(e.def, e.part?.props); if (!(set?.own || (set && e.part?.props?.$loot && e.def?.category === 'enemies')) || !holdsAny(set) || recOf(e)) return;
       const r = { e, set, given: false, t: 0, was: !!ctx.signals?.get?.(set.channel), hint: 2 + (S.list.length % 5) * 0.7, waiting: null }; S.list.push(r);
       if (set.when === 'hit') hittable(e); if (set.when === 'used') usable(e, r);
     },

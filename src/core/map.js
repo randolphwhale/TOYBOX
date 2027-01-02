@@ -2,6 +2,7 @@
 //   settings.map = { on?, fog?, marks?, travel? }   on: true | false, nothing = when something here needs a map
 //     fog: false = the whole level is there from the start    marks: false = no pins    travel: '' anywhere | 'post' at a Waypost | 'off'
 // The one map in play: play/map.js. How it is drawn: ui/hud/mapDraw.js. The small map in the corner is a display (game/systemsList.js, "map").
+import { oldRpg } from './oldRpg.js';
 export const TRAVEL = [['', 'From anywhere'], ['post', 'From one Waypost to another'], ['off', 'Off']];
 export function cleanMap(m) {
   if (!m || typeof m !== 'object') return null; const o = {};
@@ -13,7 +14,7 @@ export function mapOf(settings, level) { const x = level?.ext?.rpg, old = x ? cl
 // what here asks for a map, in words, or false
 export function asksForMap(level) {
   const P = level?.parts || []; if (P.some((p) => p?.type === 'rpg_signpost')) return 'a Waypost is placed'; if (P.some((p) => p?.type === 'rpg_map_marker' && p.props?.pin !== false)) return 'a Map Marker is placed';
-  if (level?.settings?.systems?.map?.on === true) return 'the small map is on screen'; return false;
+  if (level?.settings?.systems?.map?.on === true) return 'the small map is on screen'; return oldRpg(level);
 }
 export const mapHere = (settings, level) => { const m = mapOf(settings, level); return m.on ?? !!asksForMap(level); };
 
