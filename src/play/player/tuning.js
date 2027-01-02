@@ -17,7 +17,7 @@ export const T0 = {
   // ---- jumps (reach contract: frozen, see feel.md 3.1 and the M1 rows) ----
   maxSlopeDeg: 50, wallDeg: 80, leanDeg: 60, // up to 50° from Lad's own up: footing. 50-80°: he slides down it, and no air move is given back. Steeper: a wall. An upright block's side that leans only because gravity does is a wall from 60°
   jumpCut: 7, buffer: 0.15, coyote: 0.12,
-  apexVy: 2.5, apexGravity: 0.7, tapMin: F,
+  apexVy: 2.5, apexGravity: 0.7, stepOffGravity: 0.45, stepOffVy: 10, tapMin: F,
   // P2 jump chain (double / triple): jump again within tripleWindow of landing (was chainWindow 0.2 s = 12 f; the 0.15 s input
   // buffer before landing still counts), moving faster than tripleMinSpeed (was 3 m/s; 4.5 = 53 % of run speed), not turned back
   // more than 120 deg from the last chain jump (tripleTurnDot = skidDot; level.ext.player.tripleTurn lifts that)

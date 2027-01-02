@@ -1941,7 +1941,7 @@ export const coreMethods = {
       let sc = [...(b.scale || [1, 1, 1])]; let got = { x: 1, y: 1, z: 1 }; const fixed = hasFixedSizes(def); let size = null;
       const allowed = sm === 'xyz' || sm === 'uniform' ? { x: 1, y: 1, z: 1 } : sm === 'none' ? {} : { x: 1, z: 1 };
       // sides whose size is a setting in metres: all of them, or for a piece that also has a scale only the arrow that was pulled
-      const M = measuresOf(def, b), had = this.scene3d.sizeOf(b), target = {}; let props = null;
+      const M = measuresOf(def, b), had = this.scene3d.sizeOf(b), target = {}; let props = null, fit = false;
       if (!spread && M.keys.length && (sm === 'none' || hd.type === 'face')) {
         for (const [i, ax] of ['x', 'y', 'z'].entries()) if (M[ax] && Math.abs(want[ax] - 1) > STEP_EPS) target[ax] = (had[i] * want[ax]) / (sc[i] || 1);
         props = measuredProps(def, b, target);
@@ -1958,6 +1958,7 @@ export const coreMethods = {
         else if (sm === 'xz') k = { x: want.x, y: 1, z: want.z };
         if (fixed) { // creatures step between S, Normal, L and XL (an old odd size stays until the drag really resizes)
           if (Math.abs(k.x - 1) > STEP_EPS) { size = sizePatch(def, nearestSize(def, sc[0] * k.x)); const g1 = size.scale[0] / (sc[0] || 1); got = { x: g1, y: g1, z: g1 }; sc = size.scale; if (Math.abs(g1 - 1) <= STEP_EPS && !f.single) kept.add(b.id); }
+        } else if (def.fitScale && !spread && this.scene3d.sizeOf(b)) { sc = this.fittedScale(def, b, k); const has = this.scene3d.sizeOf({ ...b, scale: sc }); got = { x: has[0] / had[0], y: has[1] / had[1], z: has[2] / had[2] }; fit = true;
         } else if (sm !== 'none') { const nsc = clampScale(def, [sc[0] * k.x, sc[1] * k.y, sc[2] * k.z].map((v) => r2(v)), sc); got = { x: nsc[0] / (sc[0] || 1), y: nsc[1] / (sc[1] || 1), z: nsc[2] / (sc[2] || 1) }; sc = nsc; }
         for (const ax of ['x', 'y', 'z']) {
           if (Math.abs(want[ax] - 1) <= STEP_EPS && Math.abs(k[ax] - 1) <= STEP_EPS) continue;
@@ -1971,6 +1972,7 @@ export const coreMethods = {
       const wx = f.pos[0] + nlx * fc + nlz * fs, wz = f.pos[2] - nlx * fs + nlz * fc, wy = f.pos[1] + nly;
       const patch = { pos: [r2(wx), r2(wy), r2(wz)], scale: sc };
       if (M.keys.length) { patch.props = { ...Object.fromEntries(M.keys.map((k) => [k, undefined])), ...b.props, ...props }; if (props && f.single) patch.pos = this.heldSide(def, b, patch.props, hd, A, f); } // (also takes back a size stepped through earlier in this drag)
+      if (fit && f.single) patch.pos = this.heldSide(def, b, b.props, hd, A, f, sc);
       // routes drawn in metres stretch with the part (world-axis offsets, scaled along the frame's axes)
       if (!spread && (b.props?.$motion || b.props?.$ai)) { const pr = scaleRoutes(b.props, G, fy); if (pr) patch.props = { ...b.props, ...props, ...pr }; }
       if (fixed) patch.props = { ...(patch.props || {}), $size: size ? size.props.$size : b.props?.$size }; // (also takes back a size stepped through earlier in this drag)
@@ -1980,9 +1982,16 @@ export const coreMethods = {
   },
   // where one part goes when its settings change its size, so that the side across from the arrow stays where it is. A piece may be placed
   // by a point that is not the middle of its base (a road by its start), and that point may lie elsewhere in the new outline.
-  heldSide(def, b, props, hd, A, f) {
+  // A piece that keeps a width of its own when it is stretched (a road: def.fitScale) is not twice as long at twice the scale. This is the
+  // scale at which its outline is, so that it stays under the arrow
+  fittedScale(def, b, k) {
+    const sc = [...(b.scale || [1, 1, 1])], had = this.scene3d.sizeOf(b); ['x', 'y', 'z'].forEach((ax, i) => { if (Math.abs(k[ax] - 1) <= STEP_EPS) return; const want = had[i] * k[ax], at = (v) => { const s = [...sc]; s[i] = v; return this.scene3d.sizeOf({ ...b, scale: s })[i]; };
+      let lo = 0.05, hi = 64; if (at(hi) - at(lo) < 0.01) return; for (let n = 0; n < 18 && hi - lo > 0.004; n++) { const m = Math.sqrt(lo * hi); if (at(m) < want) lo = m; else hi = m; } sc[i] = r2((lo + hi) / 2); });
+    return clampScale(def, sc, b.scale || [1, 1, 1]);
+  },
+  heldSide(def, b, props, hd, A, f, scale = b.scale) {
     const box = (p) => { const s = this.scene3d.sizeOf(p), m = def.baseFor?.(p) || [0, 0, 0], k = p.scale || [1, 1, 1]; return s.map((v, i) => (i === 1 ? [m[1] * k[1], v] : [m[i] * k[i] - v / 2, v])); };
-    const was = box(b), now = box({ ...b, props }), half = [f.size[0], 0, f.size[2]].map((v) => v / 2), move = [0, 0, 0];
+    const was = box(b), now = box({ ...b, props, scale }), half = [f.size[0], 0, f.size[2]].map((v) => v / 2), move = [0, 0, 0];
     ['x', 'y', 'z'].forEach((ax, i) => { if (hd.type === 'face' && hd.axis !== ax) return; const t = was[i][1] ? (A[ax] + half[i]) / was[i][1] : 0; move[i] = was[i][0] + t * was[i][1] - (now[i][0] + t * now[i][1]); });
     const c = Math.cos(f.yaw), s = Math.sin(f.yaw);
     return [r2(b.pos[0] + move[0] * c + move[2] * s), r2(b.pos[1] + move[1]), r2(b.pos[2] - move[0] * s + move[2] * c)];

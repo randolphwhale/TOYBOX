@@ -52,7 +52,11 @@ const PULL_T = 0.18, PULL_MAX = 12, PULL_SWING = 24; // (PULL_SWING: an anticipa
 const CRAMP_YAWS = [8, -8, 16, -16, 35, -35, 70, -70].map((d) => d * DEG), CRAMP_RATE = 1.1;
 const SQUEEZE_TOP = 66 * DEG;
 const SQUEEZE_DIST = 2.4, SQUEEZE_PITCH = 24 * DEG, SQUEEZE_PITCH_MAX = 60 * DEG;
-function gearAt(p, tbl) { if (p <= GEAR_P[0]) return tbl[0]; for (let i = 1; i < GEAR_P.length; i++) if (p <= GEAR_P[i]) { const t = (p - GEAR_P[i - 1]) / (GEAR_P[i] - GEAR_P[i - 1]); return tbl[i - 1] + (tbl[i] - tbl[i - 1]) * t; } return tbl[tbl.length - 1]; }
+// (rounded where the view sinks past 10 degrees below level: with a corner there the easing overran, and the lens stood still for two frames)
+const SOFT = 6 * DEG;
+function gearAt(p, tbl) { if (p <= GEAR_P[0]) return tbl[0];
+  const off = p - GEAR_P[1]; if (Math.abs(off) < SOFT) { const m = (tbl[1] - tbl[0]) / (GEAR_P[1] - GEAR_P[0]), n = (tbl[2] - tbl[1]) / (GEAR_P[2] - GEAR_P[1]); return tbl[1] + m * off + (n - m) * (off + SOFT) ** 2 / (4 * SOFT); }
+  for (let i = 1; i < GEAR_P.length; i++) if (p <= GEAR_P[i]) { const t = (p - GEAR_P[i - 1]) / (GEAR_P[i] - GEAR_P[i - 1]); return tbl[i - 1] + (tbl[i] - tbl[i - 1]) * t; } return tbl[tbl.length - 1]; }
 const btnPressed = (b) => !!(b && (b === true || b.pressed));
 const _d = new THREE.Vector3(), _d2 = new THREE.Vector3(), _fc = new THREE.Vector3(), _pos = new THREE.Vector3(), _look = new THREE.Vector3(), _chest = new THREE.Vector3(), _side = new THREE.Vector3(), _t = new THREE.Vector3(), _ndc = new THREE.Vector3(), _q = new THREE.Vector3();
 const _up = new THREE.Vector3();
@@ -602,6 +606,7 @@ export class CameraRig {
         }
       }
     }
+    { const m = this._slide || (this._slide = new THREE.Vector3()); m.copy(spot).sub(sp0).setY(0); this._slid = this._spotOk && m.lengthSq() < 0.04 ? m : null; }
     sp0.copy(spot); this._spotOk = !snap && dt > 0;
     // anticipation (F1): moving fast (falls, launches, dashes), probe where the focus will be in 0.2 s too, so a lens that is
     // about to enter a solid (a ledge the hero drops past) starts easing in now instead of stepping out of it later
@@ -610,6 +615,10 @@ export class CameraRig {
       _q.set(_fc.x + p.vel.x * 0.2, _fc.y + clamp(p.vel.y, -30, 30) * 0.2, _fc.z + p.vel.z * 0.2);
       const LP = this._lp2 || (this._lp2 = { lift: 0 });
       if (!col.solidAt(_q)) { const wp = col.los(_q, _d, dist, false, LP); if (wp < want) want = Math.max(wp, Math.min(want, this.clipDist - PULL_MAX * dt * 2)); liftWant = Math.max(liftWant, LP.lift * 0.8); }
+    }
+    // (the lens lies on the ground and slides along it: a little edge in its way, like the side of a road, lifts it gently beforehand, not in one frame)
+    if (!snap && dt > 0 && liftWant > 0.01 && this._slid) {
+      const l = col.liftAt(_q.copy(_fc).addScaledVector(_d, dist).addScaledVector(this._slid, 8)); if (l > liftWant && l < liftWant + 0.3) liftWant = l;
     }
     // pull in eased and rate-limited (0.18 s, <= 12 m/s); only when the eased spot would itself be inside a solid does the
     // lens step to the nearest free spot in front of that solid. Ease out only after 0.25 s of room, at <= 4 m/s.
@@ -667,6 +676,8 @@ export class CameraRig {
     }
     // whatever the easing did (in or out), the lens spot never rests inside a solid (a thin wall the eased spot crosses):
     // the nearest free spot, in front of it or just past it, whichever moves the lens less
+    // (the lens is only just coming to the ground, a little further out than it will rest: it slides up on it, rather than being pulled in)
+    if (!snap && dt > 0 && liftWant < 0.01 && !V.pose) { const l = col.liftAt(_t.copy(_fc).addScaledVector(_d, this.clipDist)); if (l > 0 && l < 0.2) liftWant = l; }
     if (!snap && dt > 0 && liftWant < 0.01 && col.solidAt(_t.copy(_fc).addScaledVector(_d, this.clipDist))) {
       const c0 = this.clipDist, a = col._exitInward(_fc, _d, Math.min(want, c0, MIN_CLIP + 0.01) , c0);
       // never creep past the wanted distance -- except past a thin board / arch / trunk when coming in front of it would pop the
@@ -699,6 +710,10 @@ export class CameraRig {
     _pos.copy(_fc).addScaledVector(_d, this.clipDist);
     _chest.set(p.pos.x, p.pos.y + 1.0 * sc, p.pos.z);
     // lens lift (raise before zoom): rises quickly (and at once if the lens would be inside the solid), settles slowly
+    // (the lift was measured where the lens wants to be. Where it is, nearer and lower, it may take a little more to stay on top of the same thing)
+    if (!snap && dt > 0 && liftWant > 0.01 && col.solidAt(_t.copy(_pos).setY(_pos.y + liftWant))) {
+      const lw = liftWant; for (let k = 0.05; k < 0.5; k += 0.05) if (!col.solidAt(_t.setY(_pos.y + lw + k))) { liftWant = lw + k; break; }
+    }
     if (snap || dt === 0) { this.lensLift = liftWant; this._ll.v = 0; }
     else {
       // (the fast rise leaves the spring with upward speed; once the lift is no longer wanted that speed is bled off in
@@ -711,8 +726,9 @@ export class CameraRig {
       // all the way at once -- that stepped the lens 0.3 .. 1 m in one frame), the spring keeps its rise from there
       if (this.lensLift < liftWant && col.solidAt(_t.copy(_pos).setY(_pos.y + this.lensLift))) {
         let a = this.lensLift, b = liftWant;
-        for (let k = 0; k < 6; k++) { const m = (a + b) / 2; if (col.solidAt(_t.copy(_pos).setY(_pos.y + m))) a = m; else b = m; }
-        this.lensLift = Math.min(liftWant, b + 0.02); if (this._ll.v < 0) this._ll.v = 0;
+        for (let k = 0; k < 9; k++) { const m = (a + b) / 2; if (col.solidAt(_t.copy(_pos).setY(_pos.y + m))) a = m; else b = m; }
+        // (hardly clear of it: with 2 cm to spare it was inside again every other frame, and the picture shook)
+        this.lensLift = Math.min(liftWant, b + 0.002); if (this._ll.v < 0) this._ll.v = 0;
       }
     }
     if (this.lensLift > 0.002) {

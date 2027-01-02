@@ -65,7 +65,8 @@ export function makerOptions(d){
   more.launchSpeed={...number('Bounce speed',18,4,32,.5,'Upward launch speed when landing on a spring surface.'),showIf:p=>p.props?.footing==='spring'};
   more.beltSpeed={...number('Belt speed',6,-24,24,.5,'Moves along the local forward axis. Use a negative speed for reverse.'),showIf:p=>p.props?.footing==='moving belt'};
   more.passage=select('Passage',['original','one way',{value:'scenery',label:'False (walk through)'}],'One way supports landings from above. False looks solid but lets the player walk through, and never reveals itself. For false terrain that reveals the path, use Terrain collision under Appearance.');
-  more.kartGrip=select('Kart surface',['automatic','tarmac','grass','sand','mud','ice','tar','rubber'],'Free driving only. Authored racetracks use their own surfaces.');
+  // What a kart drives on follows from what the piece is, so this is no choice any more (w, 25 December 2026). Levels that chose one keep it
+  more.kartGrip={...select('Kart surface',['automatic','tarmac','grass','sand','mud','ice','tar','rubber'],'Free driving only. Authored racetracks use their own surfaces.'),hidden:true};
  }
  if((enemy||mechanics)&&!d.id.startsWith('gravity_')&&!d.noTempo){
   more.playRate=number(enemy?'Enemy tempo ×':'Mechanism tempo ×',1,.25,2,.05,'Changes the local update clock. Music, signals and level timers keep their normal time.');

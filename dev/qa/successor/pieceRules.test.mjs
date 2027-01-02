@@ -204,7 +204,28 @@ if (['solid', 'bounce', 'reacts', 'cost', 'works', 'planet'].some(wantRule)) {
   for (const d of defs) await guard(d.id, async () => {
     let S = await stage(d); S.tick(30); if (!S.e?.object3D) { S.w.dispose?.(); return; }
     if (errors.length) wrong('works', d.id, errors[0].slice(0, 200));
-    if (wantRule('cost')) { const n = triangles(S.e.object3D), most = LIMIT(d, S.e) * 2, calls = draws(S.e.object3D), why = [n > most && `${n} triangles, ${most} at most`, calls > DRAWS && `drawn in ${calls} parts, ${DRAWS} at most`].filter(Boolean); if (why.length) wrong('cost', d.id, 'too heavy to draw: ' + why.join('; ')); }
+    if (wantRule('cost')) {
+      const checkCost = (obj, most, look = '') => {
+        const n = triangles(obj), calls = draws(obj), why = [n > most && `${n} triangles, ${most} at most`, calls > DRAWS && `drawn in ${calls} parts, ${DRAWS} at most`].filter(Boolean);
+        if (look) {
+          if (!n) wrong('works', d.id, `no visible ${look} road`);
+          if (flag('list')) log(`Road ${look}: ${n} triangles, ${calls} draws`);
+        }
+        if (why.length) wrong('cost', d.id, (look ? look + ' ' : '') + 'too heavy to draw: ' + why.join('; '));
+      };
+      if (d.id === 'land_road') {
+        // The default bend includes kerbs. Keep checking all three finishes and the usual draw limit.
+        checkCost(S.e.object3D, 1700, 'tarmac');
+        for (const [look, limit] of [['path', 1700], ['rainbow', 2288]]) {
+          const sample = await stage(d, part(d, { look }));
+          try {
+            sample.tick(30);
+            if (errors.length) wrong('works', d.id, errors[0].slice(0, 200));
+            checkCost(sample.e?.object3D, limit, look);
+          } finally { sample.w.dispose(); }
+        }
+      } else checkCost(S.e.object3D, LIMIT(d, S.e) * 2);
+    }
     if (wantRule('solid') && !pickup(d) && d.category !== 'enemies' && d.category !== 'water' && !showsNothing(S.e.object3D)) {
       solidOf(S); const c = compare(S);
       if (c && c.open > 0.08 && c.open > c.area * 0.04) wrong('solid', d.id, `${Math.round((c.open / c.area) * 100)}% of what you see can be walked through, first at ${c.openAt}`);
