@@ -1,0 +1,48 @@
+name: Verify ground-and-swim-adb2d08
+on:
+  push:
+    branches: ['checks/ground-and-swim-adb2d08']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - name: Regenerate and compare the manifests
+        run: |
+          node dev/build/manifest.mjs
+          git diff --stat -- src/franchises
+          git diff --exit-code --quiet -- src/franchises
+      - name: Build and prepare the browser on GitHub
+        run: |
+          PUPPETEER_SKIP_DOWNLOAD=1 npm i --no-save puppeteer@24.43.1 playwright@1.63.0
+          npx playwright install --with-deps chromium
+          echo "PUPPETEER_EXECUTABLE_PATH=$(node -p "require('playwright').chromium.executablePath()")" >> "$GITHUB_ENV"
+          node --input-type=module <<'ENDTASK'
+          import fs from 'node:fs'
+          const mov='dev/A/movement.test.mjs', file='src/gfx/landBuilder.js';
+          const f=fs.readFileSync(mov,'utf8'), m=f.slice(f.indexOf('{ // blob:'),f.indexOf('{ // wall-kick shaft:'));
+          if(!m.includes('water blob swim'))throw Error('missing');
+          const cases=[0,130,140,150,160,170].map(t=>m.replace("if (p.water?.mode === 'blob')", "if(f%15===0 && f>=90 && f<=195 && "+t+"===0)console.log('EDGE',f,p.swimEdge,p.swimHop,p.state,p.pos.y,p.pos.z); if("+t+")tap(i,'jump',f,"+t+",10); if (p.water?.mode === 'blob')").replace("water blob swim","water blob "+t+" swim"));
+          fs.writeFileSync(mov,f.replace(m,cases.join('\n')));
+          fs.writeFileSync(file,fs.readFileSync(file,'utf8').replace('p.y - y > 0.2 && beside(p, 0.08)','p.y - y > 0.2 && beside(p, 0.08) && (beside(p,-0.05) || [-1,1].every(s=>others.some(o=>!o.pipe && o.inside(p.x+p.nx*0.05-s*p.nz*0.05,y+0.08,p.z+p.nz*0.05+s*p.nx*0.05))))'));
+          ENDTASK
+          npx vite build --outDir /tmp/qa/dist
+      - name: Check the pieces
+        env: { QA_DIST: /tmp/qa/dist }
+        run: |
+          export NODE_PATH="$PWD/node_modules"
+          rc=0
+          node dev/qa/successor/terrainJoins.test.mjs || rc=1
+          node dev/qa/successor/landJoints.test.mjs || rc=1
+          node dev/A/movement.test.mjs || rc=1
+          node dev/qa/successor/musicPlay.test.mjs || rc=1
+          exit "$rc"
