@@ -6,12 +6,11 @@
 // hash) only helps when the hashes differ (7 of 8 pairs), never for two parts at the same spot, and a constant clip-space nudge
 // ignores the depth slope, so grazing views still shimmer.
 //
-// The fix: overlapping parts get a deterministic DEPTH SINK, chosen from the actual overlaps, applied as a per-draw GL polygon
-// offset (window-space: factor x depth slope + units x depth ulp, so it is stable at every distance, scale and view angle).
+// The fix: overlapping parts get a deterministic DEPTH SINK, chosen from the actual overlaps, applied per draw as a small
+// share of the distance to the camera (half a millimetre per metre and slot, whatever the angle it is seen at).
 //   - Parts whose world boxes do not overlap another part's box keep sink 0 (no change at all: the common case).
 //   - In a cluster of overlapping parts, the part with the HIGHER top (then: the one placed LATER) keeps the lower sink and wins,
-//     every other part is pushed back by whole slots (1 slot = polygon offset factor +1, units +4, the same step as one layered()
-//     decal). A part's own decal / trim layers (negative polygon offset on its materials) count, so a lower part's lane markings
+//     every other part is pushed back by whole slots (1 slot is also the room one layered() decal takes). A part's own decal / trim layers (negative polygon offset on its materials) count, so a lower part's lane markings
 //     never poke through the asphalt of the part above it.
 //   - Strictly higher parts are always in front of lower overlapping ones (no inversion), equal tops get distinct slots.
 // Surfaces are only ever pushed BACK: anything drawn on top of a sunk surface (hero, blob shadows, decals, rings, editor
@@ -25,10 +24,10 @@
 //   orderWorldDepth(world)               play mode: every level part entity of a World (idempotent; staticBatch calls it before
 //                                         merging so merged batches carry their parts' sinks)
 //   sinkOf(object)                       effective sink of any object (own userData.tbSink or the nearest ancestor's)
-//   SINK = { factor, units, max, cap, road }   the slot size, the most slots, and the farthest an offset may reach in depth (road: for a piece of kart road)
+//   SINK = { factor, units, max, far }   the size of a decal's slot, the most slots, and how far one slot pushes, as a share of the distance
 import * as THREE from 'three';
 
-export const SINK = { factor: 1, units: 4, max: 12, cap: 4e-3, road: 4e-5 };
+export const SINK = { factor: 1, units: 4, max: 12, far: 5e-4 };
 let GEN = 1;
 
 // ------------------------------------------------------------------ per-draw offset
@@ -36,41 +35,36 @@ let cur = null;
 export function installDepthOrder(renderer) {
   if (!renderer || renderer.__tbDepthOrder) return;
   renderer.__tbDepthOrder = true;
-  // Seen almost edge-on, a face has an endless slope, so factor x slope sent single pixels of a far road through a near wall, and
-  // left holes in the ground with the sky behind: cap it. Older levels lean on a big offset (grass a little above a kerb, a shadow on a
-  // sunk floor), so the cap is wide, except for a piece of kart road: roads only ever meet in one plane, and pushed back further, the
-  // end of the next piece showed as a line across the road (about 2 cm at 7 m).
-  const gl = renderer.getContext?.(), cap = gl?.getExtension?.('EXT_polygon_offset_clamp');
-  let far = SINK.cap, was = SINK.cap;
-  if (cap) gl.polygonOffset = (factor, units) => { was = far; cap.polygonOffsetClampEXT(factor, units, factor < 0 || units < 0 ? -far : far); };
-  const st = renderer.state, setMat = st.setMaterial, rbd = renderer.renderBufferDirect;
-  // the drawn object is only known inside renderBufferDirect (main pass and shadow pass both go through it)
+  // This used to be a polygon offset, which grows with the slope of the face in depth. Seen edge-on that has no end: on a big level the far
+  // ground went behind the bank beyond it, and trees stood in the air until the kart came near (w, 1 January 2027). Depth is 1 - near/distance,
+  // so shrinking that one number of the projection moves a whole draw back by the same share of its distance, near and far, flat or edge-on.
+  const gl = renderer.getContext?.(), st = renderer.state, setMat = st.setMaterial, rbd = renderer.renderBufferDirect, M = new Float32Array(16);
+  let eye = null; // the drawn object and the camera are only known inside renderBufferDirect (main pass and shadow pass both go through it)
   renderer.renderBufferDirect = function (camera, scene, geometry, material, object, group) {
-    cur = object;
-    try { return rbd.apply(this, arguments); } finally { cur = null; }
+    cur = object; eye = camera;
+    try { return rbd.apply(this, arguments); } finally { cur = eye = null; }
+  };
+  const project = (program, s) => { // three keeps its own note of what it sent, so what is changed here is put back here, before the same program draws something else
+    const u = program?.getUniforms?.().map.projectionMatrix; if (!u) return false;
+    M.set(eye.projectionMatrix.elements); M[14] *= 1 - s * SINK.far; gl.uniformMatrix4fv(u.addr, false, M); program.__tbSunk = s > 0; return true;
   };
   st.setMaterial = function (material, frontFaceCW) {
     setMat.call(this, material, frontFaceCW);
-    const o = cur; if (!o || !material || material.isMeshDepthMaterial || material.isMeshDistanceMaterial || material.depthTest === false) return;
-    const s = sinkOf(o); if (!s) return;
-    const po = material.polygonOffset, factor = (po ? material.polygonOffsetFactor : 0) + s * SINK.factor, units = (po ? material.polygonOffsetUnits : 0) + s * SINK.units;
-    far = o.__tbRoad ? SINK.road : SINK.cap;
-    st.setPolygonOffset(true, factor, units);
-    if (cap && far !== was) gl.polygonOffset(factor, units); // three only passes on a changed factor, not a changed cap
-    far = SINK.cap;
+    const o = cur; if (!o || !material || !eye) return;
+    const program = renderer.properties.get(material).currentProgram;
+    const s = material.isMeshDepthMaterial || material.isMeshDistanceMaterial || material.depthTest === false ? 0 : sinkOf(o);
+    if (!s) { if (program?.__tbSunk) project(program, 0); return; }
+    if (eye.isPerspectiveCamera && project(program, s)) return;
+    const po = material.polygonOffset; st.setPolygonOffset(true, (po ? material.polygonOffsetFactor : 0) + s * SINK.factor, (po ? material.polygonOffsetUnits : 0) + s * SINK.units); // a flat view has even depth
   };
 }
-
-// of a piece of kart road? (call sinkOf first)
-export const roadOf = (o) => !!o.__tbRoad;
-const isRoad = (part) => !!part?.type?.startsWith?.('kt_');
 
 // effective sink: own value or the nearest ancestor's, cached per object per assignment generation
 export function sinkOf(o) {
   if (o.__tbG === GEN) return o.__tbS;
-  let s = 0, road = false;
-  for (let n = o; n; n = n.parent) { const v = n.userData?.tbSink; if (v !== undefined) { s = v; road = !!n.userData.tbRoad; break; } }
-  o.__tbG = GEN; o.__tbS = s; o.__tbRoad = road;
+  let s = 0;
+  for (let n = o; n; n = n.parent) { const v = n.userData?.tbSink; if (v !== undefined) { s = v; break; } }
+  o.__tbG = GEN; o.__tbS = s;
   return s;
 }
 
@@ -119,7 +113,6 @@ export function assignDepthOrder(items, opts = {}) {
   const recs = [];
   for (const it of items) {
     const o = it.obj; if (!o) continue;
-    if (it.road) o.userData.tbRoad = true;
     let b = it.box ? it.box.clone() : null;
     if (!b) { o.updateMatrixWorld?.(true); b = visibleBox(o); }
     if (b.isEmpty() || !Number.isFinite(b.min.x + b.max.x + b.min.y + b.max.y + b.min.z + b.max.z)) { recs.push({ o, b: null, order: it.order ?? 0 }); continue; }
@@ -177,7 +170,7 @@ export function orderWorldDepth(world) {
   const order = new Map((world.level?.parts || []).map((p, k) => [p.id, k]));
   for (const e of world.entities || []) {
     if (!e?.part || !e.object3D || e === world.player) continue;
-    items.push({ obj: e.object3D, order: order.get(e.part.id) ?? i, road: isRoad(e.part) });
+    items.push({ obj: e.object3D, order: order.get(e.part.id) ?? i });
     i++;
   }
   try { world.root?.updateMatrixWorld?.(true); } catch (e) {}
