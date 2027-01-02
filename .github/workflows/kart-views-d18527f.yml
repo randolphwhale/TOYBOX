@@ -1,0 +1,70 @@
+name: Verify kart-views-d18527f
+on:
+  push:
+    branches: ['checks/kart-views-d18527f']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - name: Regenerate and compare the manifests
+        run: |
+          node dev/build/manifest.mjs
+          git diff --stat -- src/franchises
+          git diff --exit-code --quiet -- src/franchises
+      - name: Build and prepare the browser on GitHub
+        run: |
+          PUPPETEER_SKIP_DOWNLOAD=1 npm i --no-save puppeteer@24.43.1 playwright@1.63.0
+          npx playwright install --with-deps chromium
+          echo "PUPPETEER_EXECUTABLE_PATH=$(node -p "require('playwright').chromium.executablePath()")" >> "$GITHUB_ENV"
+          npx vite build --outDir /tmp/qa/dist
+      - name: Check the pieces
+        env: { QA_DIST: /tmp/qa/dist }
+        run: |
+          export NODE_PATH="$PWD/node_modules"
+          mkdir -p /tmp/views
+          node --input-type=module <<'JS'
+          import { openApp } from './dev/qa/lib.mjs';
+          import fs from 'node:fs';
+          const {pg,errors,close}=await openApp(process.env.QA_DIST,{width:960,height:540});
+          try {
+            await pg.evaluate(async ()=>{
+              const P=(id,type,pos,scale=[1,1,1])=>({id,type,pos,scale,props:{},yaw:0,rot:0});
+              await app.enterPlay({level:{version:1,name:'Hits',settings:{sky:'day',kartDrive:'new'},parts:[P('s','start',[3,0,0]),P('g','terrain_block',[0,-2,0],[70,2,70]),P('k','ladmobile',[0,0.1,0]),P('t','land_tree',[-5,0,4])]}});
+            });
+            await pg.waitForFunction(()=>app.world?.player&&app.world.ctx.time>0.4,{timeout:60000});
+            await pg.evaluate(()=>{app.frame=()=>{};const w=app.world,k=w.entities.find(e=>e.isKart);w.player.mount(k);for(let i=0;i<45;i++)w.update(1/60);});
+            for (const [kind,ticks] of [['ready',1],['spin',9],['tumble',14],['squash',10],['bump',6]]){
+              const out=await pg.evaluate((kind,ticks)=>{
+                const w=app.world,k=w.entities.find(e=>e.isKart),c=app.camera,r=app.renderer;
+                k.kb.invulnT=0;
+                const hit=kind==='ready'||!!k.hitReact(kind);
+                for(let i=0;i<ticks;i++)w.update(1/60);
+                const pos=k.pos;
+                c.position.set(pos.x+3,pos.y+2.15,pos.z+4);c.up.set(0,1,0);c.lookAt(pos.x,pos.y+1,pos.z);c.updateMatrixWorld(true);r.render(app.scene,c);
+                const shot=r.domElement.toDataURL('image/png').split(',')[1];
+                for(let i=0;i<140;i++)w.update(1/60);
+                return {shot,hit,mounted:!!w.player.mounted};
+              },kind,ticks);
+              fs.writeFileSync('/tmp/views/'+kind+'.png',Buffer.from(out.shot,'base64'));console.log("VIEW",kind,out.hit,out.mounted);
+              if(!out.hit||!out.mounted)process.exitCode=1;
+            }
+            console.log('Game errors',JSON.stringify(errors).slice(0,450));if(errors.length)process.exitCode=1;
+          }finally{await close();}
+          JS
+      - name: Save play views
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: toybox-views
+          path: /tmp/views/*.png
+          retention-days: 1
