@@ -59,7 +59,7 @@ const FOOT_DEFS = [
   ['tiptoe', 'Tiptoe', 'Hold to walk slowly; you never step off a ledge', 'Extras'],
   ['whistle', 'Call mount', 'Whistle for the last creature you tamed', 'Extras'],
   ['flipView', 'Flip 2D / 3D', 'Explore in depth and return to your side-scrolling lane when enabled', 'Extras'],
-  ['journal', 'Journal', 'Open the journal: character, skills, bag, quests, map and party (levels with the RPG kit)', 'Extras'],
+  ['journal', 'Journal', 'Open the journal, in a level that has something to put in it: stats, skills and more', 'Extras'],
   ['wardrobe', 'Wardrobe', 'Change what Lad is wearing (also: hold Change gear)', 'Extras'],
   ['decorate', 'Decorate', 'Decorate the home plot or room you stand in (levels with the Home kit)', 'Extras'],
   ['map', 'Map', 'Open the exploration map: rooms found, gates, items, warps (levels with the Quest kit)', 'Extras'],

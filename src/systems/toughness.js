@@ -29,7 +29,7 @@ const hook = {
   name: 'tough',
   pre(e, hit, ctx) {
     if (!e?.tough || !hit || !INSTANT.has(hit.kind) || !(e.hp > 0)) return undefined;
-    return { hit: { ...hit, kind: 'blunt', damage: (hit.kind === 'pound' ? 3 : 2) * (ctx?.effects ? heroPower(ctx) : 1), knock: 0, pierceInvuln: true } };
+    return { hit: { ...hit, kind: 'blunt', damage: (hit.kind === 'pound' ? 3 : 2) * (ctx?.effects ? heroPower(ctx, hit) : 1), knock: 0, pierceInvuln: true } };
   },
 };
 export function toughen(e, ctx) {

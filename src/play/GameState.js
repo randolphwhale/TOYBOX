@@ -83,10 +83,12 @@ export class GameState {
   _sound(name, opts) { try { this.ctx?.audio?.play(name, opts || {}); } catch (e) {} }
   _note(what, n, why, more) { this.ctx?.rewind?.stays.note(what, n, why, more); } // where it came from, for a death that puts back some things only (play/stays.js)
   _purse(n, why, buys = null) { const was = this.coins; this.coins = Math.max(0, was + n); this._note('coins', this.coins - was, why, buys && { buys }); if (this.coins !== was) this._emit('purse', { coins: this.coins, added: this.coins - was, why }); }
+  // what his effects add to coins he gets: parts of a coin wait for the next one
+  _more(n) { const k = this.ctx?.effects?.total('coins') ?? 1; if (k === 1) return Math.round(n); const all = n * k + (this._bit || 0), got = Math.floor(all + 1e-6); this._bit = all - got; return got; }
   addCoins(n = 1) {
     n = Number.isFinite(+n) ? +n : 1;
     if (n > 0) { this.found += n; this._note('found', n); }
-    this._purse(n > 0 ? Math.round(n * Math.max(1, this.host?.level?.ext?.balance?.sparks ?? 1)) : n, n > 0 ? 'coin' : 'lost');
+    this._purse(n > 0 ? this._more(n * Math.max(1, this.host?.level?.ext?.balance?.sparks ?? 1)) : n, n > 0 ? 'coin' : 'lost');
     this._emit('coin', { coins: this.coins, found: this.found, added: n });
     const B = coinBonus(this.ctx?.settings);
     while (this.found >= (this._bonuses + 1) * B.every) { this._bonuses++; this._giveBonus(B); }

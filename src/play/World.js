@@ -144,7 +144,8 @@ import { sceneryType } from '../game/systems.js';
 import { createDisplays } from './displays.js';
 import { createEffects } from './effects.js';
 import { createGrowth } from './growth.js';
-import { heroHits } from './heroHits.js';
+import { createJournal } from './journal.js';
+import { createHeroHits } from './heroHits.js';
 import { createWardrobe } from '../systems/wardrobe.js';
 import { asSpecies } from '../parts/speciesRules.js';
 import { toughen } from '../systems/toughness.js';
@@ -466,7 +467,7 @@ export class World {
     // conductors, beat blocks) share its Beat Clock instead of making their own; picks the track from the level's part prefixes
     const music = this.deps.sfx?.attachWorld ? safe('music', () => this.deps.sfx.attachWorld(ctx), null) : null;
     ctx.kits = {}; try { installKits(ctx, this, this.level); } catch (e) { console.error('[kits]', e); } // Wave 3 kits (CONTRACTS3 17)
-    ctx.hitHooks.push(heroHits(ctx)); ctx.growth = safe('growth', () => createGrowth(ctx), null); if (ctx.growth) this.registerSystem(ctx.growth, { phase: 'post', name: 'growth', builtin: true }); // XP and levels, before anything that asks for his level
+    { const his = safe('heroHits', () => createHeroHits(ctx), null); if (his) this.registerSystem(his, { phase: 'post', name: 'heroHits', builtin: true }); } ctx.growth = safe('growth', () => createGrowth(ctx), null); if (ctx.growth) this.registerSystem(ctx.growth, { phase: 'post', name: 'growth', builtin: true }); ctx.journal = safe('journal', () => createJournal(ctx), null); if (ctx.journal) this.registerSystem(ctx.journal, { phase: 'post', name: 'journal', builtin: true }); // XP, levels, stats and skills, before anything that asks for his level
     if(ctx.kits?.view){
       ctx.firstPerson=new FirstPerson(this);
       if(ctx.kits.view.cfg.injury&&!ctx.kits.rpg)this.game.recovery=ctx.kits.view.cfg.recovery;

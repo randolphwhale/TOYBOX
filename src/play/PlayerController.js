@@ -56,6 +56,7 @@ import { hitview, seeHit } from '../systems/hitview.js';
 import * as THREE from 'three';
 import { TUNING, MASK } from '../core/constants.js';
 import { powerOf } from '../systems/toughness.js';
+import { harmOf, saved, slipped } from './heroHits.js';
 import { clamp, approach, angleApproach, wrapAngle, DEG } from '../core/math.js';
 import { createRng } from '../core/rng.js';
 import { POWERUPS, powerupName } from './powerups.js';
@@ -454,6 +455,7 @@ export class PlayerController {
     // W3-10: hero signature moves (Brightshield) and suits may turn a hit away ('immune'), count it without losing the suit
     // ('kept', hitsToLose 2-3) or never be lost to hits ('never': the hit costs hearts as without a suit)
     if (this.heroMove && this._heroHurt(n, opts)) return false;
+    if (slipped(this.ctx, this)) { this.iframes = this._t.iframes; return false; }
     const sh = this.suit ? this._suitHurt(n, opts) : null;
     if (sh === 'immune') return false;
     if (sh === 'kept') {
@@ -500,9 +502,9 @@ export class PlayerController {
     return true;
   }
   _loseHearts(n,attacker) {
-    const g = this.ctx.game, k = powerOf(this.ctx, attacker); n = this.ctx.kits?.rpg ? n * k : g?.hitHearts?.(n, k) ?? n * k; // what a hit takes: core/health.js
+    const g = this.ctx.game, k = powerOf(this.ctx, attacker); n = this.ctx.kits?.rpg ? n * k * harmOf(this.ctx) : g?.hitHearts?.(n, k * harmOf(this.ctx)) ?? n * k; // what a hit takes: core/health.js
     if (g) {
-      if (typeof g.damage === 'function') { g.damage(n,attacker); return g.hearts ?? 1; }
+      if (typeof g.damage === 'function') { g.damage(n,attacker); return saved(this.ctx, this, g.hearts ?? 1); }
       g.hearts = Math.max(0, (g.hearts ?? 3) - n); return g.hearts;
     }
     this.hearts = Math.max(0, this.hearts - n); return this.hearts;

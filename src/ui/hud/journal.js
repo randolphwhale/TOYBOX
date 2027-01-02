@@ -1,0 +1,82 @@
+// The journal in play (ctx.journal.open): Lad on the left, and a page for each part this level uses: his level and stats, his skills.
+// It is laid out like his Weapons menu, on his own cloth, and drawn by handheld/mirror.js. What a page may do is decided by the part itself.
+import { ladView } from '../ladView.js';
+import { mirror, units } from '../handheld/mirror.js';
+import { domNav, hintHTML, registerPanelOpener } from './menunav.js';
+import { effectText } from '../../play/effects.js';
+import { statGives } from '../../core/stats.js';
+import { moveLabel } from '../../play/player/moveset.js';
+
+const CSS = `
+.jr { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; pointer-events: auto; --hh: veil #2a2140 .45; } .jr * { box-sizing: border-box; } .jr button { border: 0; background: none; padding: 0; cursor: pointer; }
+.jr-card { width: min(624u, calc(100vw - 10u)); height: min(338u, calc(100vh - 16u)); display: grid; grid-template-columns: 4fr 10fr; gap: 12u; padding: 13u 14u 15u; --hh: cloth main; }
+.jr-lad { position: relative; min-width: 0; min-height: 0; overflow: hidden; --hh: sunk #bfe8f7 10; } .jr-lad canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+.jr-main { min-width: 0; min-height: 0; display: flex; flex-direction: column; } .jr-top { flex: none; display: flex; align-items: flex-end; height: 31u; margin-bottom: 7u; --hh: line; } .jr-tabs { flex: 1; min-width: 0; display: flex; gap: 4u; height: 31u; } .jr-tip { flex: none; padding: 0 3u 8u 6u; font-size: 14u; white-space: nowrap; } .jr-tabs button { position: relative; padding: 4u 15u 0; font-size: 17u; font-weight: 800; color: #5b3a2b; --hh: tab creamDark; } .jr-tabs button.on { color: #fff; --hh: tab teal on; } .jr-tabs button.nav-focus { color: #5b3a2b; --hh: tab gold on; }
+.jr-n { display: inline-block; min-width: 16u; margin-left: 5u; padding: 1u 4u 3u; color: #fff; font-size: 13u; text-align: center; --hh: btn red 7; }
+.jr-page { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 5u; padding: 2u 14u 6u 3u; margin-right: -9u; }
+.jr-lv { flex: none; display: flex; align-items: center; gap: 9u; height: 32u; font-size: 15u; } .jr-lv b { font-size: 21u; font-weight: 800; } .jr-lv span { flex: 1; height: 13u; --hh: bar gold; }
+.jr-st { flex: none; display: grid; grid-template-columns: 11u 80u 32u 1fr 30u; align-items: center; gap: 7u; min-height: 34u; padding: 3u 7u 6u 8u; font-size: 14u; line-height: 1.05; color: #5b3a2b; --hh: card #fffaf0 paper 7; }
+.jr-st i { width: 11u; height: 18u; } .jr-st b { font-size: 16u; font-weight: 800; } .jr-st strong { font-size: 20u; font-weight: 800; text-align: right; } .jr-st strong.up { color: #2f8f3a; } .jr-st small { font-size: 13u; color: #8f6d5b; }
+.jr-st button { width: 28u; height: 25u; padding-bottom: 3u; font-size: 19u; font-weight: 800; color: #fff; --hh: btn leaf 7; } .jr-st button.nav-focus { color: #5b3a2b; --hh: btn gold 7; } .jr-st button.no { visibility: hidden; }
+.jr-sk { display: grid; grid-template-columns: repeat(auto-fill, minmax(122u, 1fr)); grid-auto-rows: max-content; gap: 7u; } .jr-sk button { min-height: 58u; padding: 6u 7u 9u; display: flex; flex-direction: column; justify-content: space-between; gap: 4u; text-align: left; color: #5b3a2b; font-size: 13u; line-height: 1.05; --hh: card #fffaf0 paper 8; }
+.jr-sk b { font-size: 15u; font-weight: 800; } .jr-sk button.on { --hh: card #ffe8a8 paper 8; } .jr-sk button.far { color: #a58a78; --hh: card #efe0c2 paper 8; } .jr-sk button.nav-focus { --hh: card #fffaf0 paper 8 | chosen gold 8; } .jr-sk button.on.nav-focus { --hh: card #ffe8a8 paper 8 | chosen red 8; } .jr-sk button.far.nav-focus { --hh: card #efe0c2 paper 8 | chosen gold 8; }
+.jr-info { flex: none; min-height: 34u; display: flex; flex-wrap: wrap; align-items: center; gap: 4u; padding: 6u 2u 0; font-size: 14u; line-height: 1.1; } .jr-info b { font-size: 16u; font-weight: 800; margin-right: 3u; } .jr-info i { font-style: normal; padding: 3u 8u 5u; color: #fff; --hh: btn leaf 6; } .jr-info i.why { --hh: btn violet 6; }
+.jr-foot > span { white-space: nowrap; } .jr-foot { flex: none; display: flex; align-items: center; gap: 8u; margin-top: 6u; font-size: 14u; } .jr-go { margin-left: auto; height: 29u; padding: 0 18u 4u !important; color: #fff; font-size: 18u; font-weight: 800; --hh: btn leaf 9; } .jr-go.nav-focus { color: #5b3a2b; --hh: btn gold 9; }
+`;
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }, cap = (t) => t[0].toUpperCase() + t.slice(1);
+let cssDone = false;
+
+// ---- the pages. each: (box, tools) -> fills the box; tools = { ctx, again(), about(name, [facts], why), hop() }
+const PAGES = {
+  stats(box, T) {
+    const { ctx } = T, G = ctx.growth, kind = ctx.game?.healthKind;
+    if (G.hasLevels) { const r = el('div', 'jr-lv'), bar = el('span'); bar.style.setProperty('--hh-v', String(G.part)); r.append(el('b', '', `Level ${G.level}`), bar, el('div', '', G.level >= G.top ? 'The highest there is' : `${G.xp} of ${G.next} XP`)); box.append(r); }
+    const left = G.points('stat');
+    for (const s of G.stats || []) {
+      const own = G.own(s.id), now = G.value(s.id), r = el('div', 'jr-st'), dot = el('i'), n = el('strong', now > own ? 'up' : '', String(now)), plus = el('button', left > 0 && own < s.top ? 'at' : 'no', '+'); dot.style.setProperty('--hh', `btn ${s.color} 4`);
+      const one = effectText(s.gives.filter((g) => !g.id.startsWith('move:')).map((g) => ({ ...g })), kind), has = effectText(statGives(s, now).filter((e) => !e.id.startsWith('move:')), kind);
+      r.append(dot, el('b', '', s.label), n, el('small', '', has ? cap(has) : one ? 'Nothing yet' : ''), plus); r.dataset.stat = s.id; plus.setAttribute('aria-label', `One more point for ${s.label}`);
+      const next = () => { const more = effectText(statGives(s, now + 1).filter((e) => !e.id.startsWith('move:')), kind); T.about(s.label, own >= s.top ? ['As high as it goes'] : more ? [`With ${now + 1}: ${more}`] : []); };
+      plus._look = next; r.onmouseenter = next; plus.onclick = () => { if (G.spend(s.id)) { ctx.audio?.play('unlock', { pitch: 1.2 }); T.hop(); T.again(); } }; box.append(r);
+    }
+    T.tip(G.stats ? (left ? `${left} point${left === 1 ? '' : 's'} to spend` : 'No points to spend now') : '');
+  },
+  skills(box, T) {
+    const { ctx } = T, G = ctx.growth, grid = el('div', 'jr-sk'), kind = ctx.game?.healthKind, left = G.points('skill'); box.append(grid);
+    for (const s of G.skills) {
+      const has = G.knows(s.id), why = has ? null : G.whyNot(s.id), b = el('button', 'at' + (has ? ' on' : why ? ' far' : '')), price = s.price.of === 'gift' ? 'Found along the way' : `${s.price.n} ${s.price.of === 'coins' ? 'coin' : 'point'}${s.price.n === 1 ? '' : 's'}`;
+      b.append(el('b', '', s.label), el('span', '', has ? 'Learned' : why || price)); b.dataset.skill = s.id; b.setAttribute('aria-pressed', String(has));
+      const facts = [effectText(s.gives.filter((g) => !g.id.startsWith('move:')), kind), ...s.gives.filter((g) => g.id.startsWith('move:')).map((g) => 'New move: ' + moveLabel(g.id.slice(5)))].filter(Boolean);
+      b._look = () => T.about(s.label, facts, has ? null : why || price); b.onmouseenter = b._look; b.onclick = () => { if (G.learn(s.id)) { ctx.audio?.play('unlock'); T.hop(); T.again(); } else if (!has) ctx.audio?.play('ui_back'); }; grid.append(b);
+    }
+    T.tip(G.skills.some((s) => s.price.of === 'points') ? (left ? `${left} point${left === 1 ? '' : 's'} to spend` : 'No points to spend now') : '');
+  },
+};
+export const addPage = (id, fill) => { PAGES[id] = fill; };
+
+export function openJournal({ ctx, journal, page, onPage, onClose }) {
+  if (typeof document === 'undefined') return null;
+  if (!cssDone) { cssDone = true; document.head.append(el('style', '', units(CSS))); }
+  const root = el('div', 'jr'), card = el('div', 'jr-card'), stage = el('div', 'jr-lad'), cv = el('canvas'), main = el('div', 'jr-main'), top = el('div', 'jr-top'), tabs = el('div', 'jr-tabs'), box = el('div', 'jr-page'), info = el('div', 'jr-info'), foot = el('div', 'jr-foot'), hint = el('span'), tip = el('span'), go = el('button', 'jr-go at', 'Done');
+  root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', 'Journal'); tip.className = 'jr-tip';
+  stage.append(cv); foot.append(hint, go); top.append(tabs, tip); main.append(top, box, info, foot); card.append(stage, main); root.append(card); const drawn = mirror(root); (document.getElementById('ui') || document.body).append(root);
+  const view = ladView(cv, { from: ctx.player?.model }), E = ctx.equipment; view.wear(ctx.wardrobe?.worn || {}, [E?.active, E?.back].filter(Boolean)); let nav = null, shut = false, at = page, undo = null;
+  const T = { ctx, journal, again: () => fill(), hop: () => view.hop(), tip: (t) => { tip.textContent = t; }, close: () => close(),
+    about(name, facts = [], why = null) { info.replaceChildren(el('b', '', name)); for (const f of facts) for (const t of f.split(', ')) info.append(el('i', '', cap(t))); if (why) info.append(el('i', 'why', why)); } };
+  function fill(first = false) {
+    const focus = () => [...root.querySelectorAll('.at')], was = focus().findIndex((b) => b.classList.contains('nav-focus')), was0 = box.scrollTop, pages = journal.pages(); if (!pages.some((p) => p.id === at)) at = pages[0]?.id;
+    if (undo) { try { undo(); } catch (e) { /* its own business */ } undo = null; } tabs.replaceChildren(...pages.map((p) => { const b = el('button', p.id === at ? 'on' : '', p.label), n = p.badge?.() || 0; if (n) b.append(el('span', 'jr-n', String(n))); b.dataset.page = p.id; b.onclick = () => turn(p.id); return b; })); tabs.style.display = pages.length ? '' : 'none';
+    box.replaceChildren(); info.replaceChildren(); T.tip(''); try { undo = PAGES[at]?.(box, T) || null; } catch (e) { console.error('[journal ' + at + ']', e); }
+    if (!first) box.scrollTop = was0; const all = focus().filter((b) => !b.classList.contains('no')), to = first ? all[0] : focus()[was]; (to || all[0] || go)?._look?.(); nav?.focus(to && !to.classList.contains('no') ? to : all[0] || go);
+  }
+  function turn(id) { if (id === at) return; at = id; onPage?.(id); ctx.audio?.play('ui', { pitch: 1.1 }); box.scrollTop = 0; fill(true); }
+  const step = (d) => { const p = journal.pages(), i = p.findIndex((x) => x.id === at); if (p.length > 1) turn(p[(i + d + p.length) % p.length].id); };
+  const down = (e) => { if (nav?.onKey(e, true)) e.preventDefault(); e.stopImmediatePropagation(); }, up = (e) => { nav?.onKey(e, false); e.stopImmediatePropagation(); };
+  function close(silent) { if (shut) return; shut = true; removeEventListener('keydown', down, true); removeEventListener('keyup', up, true); try { undo?.(); nav?.stop(); } catch (e) { /* closed */ } view.stop(); drawn.stop(); root.remove(); if (!silent) onClose?.(); else onClose?.(); }
+  go.onclick = () => close(); root.addEventListener('pointerdown', (e) => { if (e.target === root) close(); }); root.addEventListener('wheel', (e) => e.stopPropagation(), { passive: true });
+  addEventListener('keydown', down, true); addEventListener('keyup', up, true); onPage?.(at); fill(true);
+  nav = domNav(root, { id: 'journal', pause: true, immediate: true, selector: '.at:not(.no)', onBack: () => close(), onTab: (d) => step(d || 1), onMove: (e) => e?._look?.() }); nav?.focus(root.querySelector('.jr-page .at:not(.no)') || go);
+  hint.innerHTML = hintHTML([...(journal.pages().length > 1 ? [[['tabPrev', 'tabNext'], 'Page']] : []), ['confirm', 'Choose'], ['back', 'Close']]);
+  return { close, el: root, page: () => at, turn };
+}
+registerPanelOpener('journal', () => globalThis.app?.world?.ctx?.journal?.open());

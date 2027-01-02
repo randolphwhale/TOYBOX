@@ -203,6 +203,7 @@ The reasons and dates are in `DECISIONS.md`, and future work is in `ROADMAP.md` 
 
 ## 8. Systems it belongs to
 
+- [ ] Apply the hero's stat and skill bonuses through `ctx.effects`. [check: stats]
 - [ ] A piece that gives XP calls `ctx.growth?.giveXp` and still works when growth is off. [check: levels]
 - [ ] Read an enemy's strength from `entity.strength`. Use Rank only when converting older data. [check: enemyStrength]
 - [ ] **Placing a piece never switches on a system by surprise.** A bed placed from the palette is a bed: it does not add the day and night display or any home features. [check: systems, furniture]

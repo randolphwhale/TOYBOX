@@ -15,7 +15,9 @@ import { mergeWeapons, cleanWeapons, usesOf, carryEffects, MOST_USES } from '../
 import { sliceList } from '../../successor/curation.js';
 import { handsOf } from '../../systems/hands.js';
 import * as API from '../../systems/api.js';
-import { EFFECT_KINDS, effectText } from '../../play/effects.js';
+import { effectIds, effectKind, effectText, nameStats } from '../../play/effects.js';
+import { statsOf } from '../../core/stats.js';
+import { inForce } from '../SystemsDisplays.js';
 import { gearPicture, cutout } from '../../ui/handheld/gearPicture.js';
 
 export const DIES_SAYS = { keep: 'Kept', lose: 'Lost', rest: 'Like the rest of the level' };
@@ -33,7 +35,7 @@ export function weaponsSummary(level) { const w = weaponsNow(level), n = Object.
 export function openWeaponsMenu(ed, opts = {}) {
   const level = () => ed.store.getLevel(), W = heroWords(level()), U = { scope: opts.scope === 'game' && inGame() ? 'game' : 'level', id: opts.weapon || null, done: [], undone: [] };
   const root = h('div', { class: 'we-root wm-root' }), side = h('div', { class: 'wm-side' }), page = h('div', { class: 'we-page' }), foot = h('div', { class: 'we-foot' }); let open = true;
-  let own, below, eff; const read = () => { own = (U.scope === 'game' ? inGame()?.options?.weapons : level().settings.weapons) || {}; below = U.scope === 'game' ? {} : beneath(level()); eff = mergeWeapons(below, own); }; read();
+  let own, below, eff; const read = () => { own = (U.scope === 'game' ? inGame()?.options?.weapons : level().settings.weapons) || {}; below = U.scope === 'game' ? {} : beneath(level()); eff = mergeWeapons(below, own); nameStats(statsOf(U.scope === 'game' ? inGame()?.options : inForce(level())).list); }; read();
   const placed = () => level().parts.filter((p) => p.type.startsWith('gear_')).map((p) => p.type.slice(5)).filter((id) => API.getWeapon(id));
   const all = () => { const ids = new Set([...sliceList('weapon', [...(API.allWeapons?.() || [])]).filter((r) => r.slot !== 'back').map((r) => r.id), ...placed(), ...Object.keys(eff.kinds || {}), U.id].filter(Boolean)); return [...ids].map((id) => API.getWeapon(id)).filter(Boolean).sort((a, b) => a.label.localeCompare(b.label)); };
   U.id ||= all()[0]?.id;
@@ -50,10 +52,10 @@ export function openWeaponsMenu(ed, opts = {}) {
 
   const note = (...t) => h('p', { class: 'we-note' }, ...t), toggle = (on, label, says, fn) => h('label', { class: 'we-tog' }, h('input', { type: 'checkbox', checked: on, 'aria-label': label, onchange: (e) => fn(e.target.checked) }), h('span', {}, h('b', {}, label), says ? h('small', {}, says) : null));
   function effectList(l, set) {
-    const free = Object.keys(EFFECT_KINDS).filter((k) => !l.some((e) => e.id === k)), put = (i, v) => set(v === null ? l.filter((_, j) => j !== i) : l.map((e, j) => (j === i ? { ...e, value: v } : e)));
-    return h('div', { class: 'we-fx' }, l.map((e, i) => { const k = EFFECT_KINDS[e.id]; if (!k) return null; return h('div', { class: 'we-fxrow' }, h('b', {}, k.label), k.kind === 'switch' ? h('span', {}, 'on') : h('span', { class: 'n' }, h('input', { type: 'number', min: k.min, max: k.max, step: k.step, value: e.value, 'aria-label': k.label, onchange: (ev) => { const v = Math.min(k.max, Math.max(k.min, +ev.target.value || 0)); put(i, v || null); } }), k.kind === 'percent' ? '%' : ''), h('button', { class: 'we-x', 'aria-label': 'Remove ' + k.label, html: icon('close', 14), onclick: () => put(i, null) })); }),
-      l.length ? h('p', { class: 'we-says' }, W('Lad ') + effectText(l).replace(/^\+/, 'has +') + '.') : null, l.map((e) => EFFECT_KINDS[e.id]?.note).filter(Boolean).map((t) => note(t)),
-      free.length ? h('select', { class: 'tb-select', 'aria-label': 'Add an effect', onchange: (e) => { const k = e.target.value; if (k) set([...l, { id: k, value: EFFECT_KINDS[k].d ?? 1 }]); } }, h('option', { value: '' }, '+ Add an effect\u2026'), free.map((k) => h('option', { value: k }, EFFECT_KINDS[k].label))) : null);
+    const free = effectIds().filter((k) => !l.some((e) => e.id === k)), put = (i, v) => set(v === null ? l.filter((_, j) => j !== i) : l.map((e, j) => (j === i ? { ...e, value: v } : e)));
+    return h('div', { class: 'we-fx' }, l.map((e, i) => { const k = effectKind(e.id); if (!k) return null; return h('div', { class: 'we-fxrow' }, h('b', {}, k.label), k.kind === 'switch' ? h('span', {}, 'on') : h('span', { class: 'n' }, h('input', { type: 'number', min: k.min, max: k.max, step: k.step, value: e.value, 'aria-label': k.label, onchange: (ev) => { const v = Math.min(k.max, Math.max(k.min, +ev.target.value || 0)); put(i, v || null); } }), k.kind === 'percent' ? '%' : ''), h('button', { class: 'we-x', 'aria-label': 'Remove ' + k.label, html: icon('close', 14), onclick: () => put(i, null) })); }),
+      l.length ? h('p', { class: 'we-says' }, W('Lad ') + effectText(l).replace(/^\+/, 'has +') + '.') : null, l.map((e) => effectKind(e.id)?.note).filter(Boolean).map((t) => note(t)),
+      free.length ? h('select', { class: 'tb-select', 'aria-label': 'Add an effect', onchange: (e) => { const k = e.target.value; if (k) set([...l, { id: k, value: effectKind(k).d ?? 1 }]); } }, h('option', { value: '' }, '+ Add an effect\u2026'), free.map((k) => h('option', { value: k }, effectKind(k).label))) : null);
   }
   function tile(r) {
     const c = h('canvas', { width: 192, height: 192 }), b = h('button', { class: 'we-tile' + (r.id === U.id ? ' on' : ''), 'aria-pressed': String(r.id === U.id), 'data-weapon': r.id, onclick: () => { U.id = r.id; draw(); } }, c, h('span', {}, r.label), weaponSays(eff, r.id) ? h('small', {}, usesOf(eff, r.id) ? `${usesOf(eff, r.id)} uses` : 'Own rules') : null);

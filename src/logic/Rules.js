@@ -379,13 +379,14 @@ export function createRules(ctx) {
     if (c.owns != null) return !!C.wardrobe?.owns(str(c.owns)) === (c.is !== false);
     if (c.power != null) return !!C.player?.hasPowerup?.(str(c.power));
     // quest kit ability (ctx.kits.quest); without the kit, the 'ability:<id>' flag / item it mirrors
+    if (c.skill != null) return !!C.growth?.knows?.(str(c.skill).replace('skill:', '')) === (c.is !== false);
     if (c.ability != null) { const id = lc(c.ability).replace(/\s+/g, '_'); const Q = C.kits?.quest; const has = Q?.has ? !!Q.has(id) : flags.get('ability:' + id) === true || haveItem(X, 'ability:' + id) > 0; return has === (c.has !== false); }
     if (c.day != null) return !!C.clock?.days?.count && dayMatches(c.day, C.clock.days.day);
     if (c.daysLeft != null) return C.clock?.days?.left != null && C.clock.days.left <= +c.daysLeft;
     if (c.calendar != null) return matchesSchedule(c.calendar, C.clock, C.weather?.kind, C.save);
     if (c.time != null) { const k = C.clock; const t = lc(c.time); if (!k) return t === 'day'; if (t === 'night') return !!k.isNight; if (t === 'day') return !k.isNight; return lc(k.phase) === t; }
     if (c.chance != null) return rng() * 100 < num(c.chance, 50);
-    if (c.stat != null) { const g = C.game || {}; const s = /^sparks?$/.test(lc(c.stat)) ? 'coins' : lc(c.stat); const v = s === 'level' || s === 'levels' ? (C.kits?.rpg || C.growth)?.level ?? 1 : s === 'score' ? g.score?.get?.('player') ?? 0 : s === 'time' ? g.time ?? time : s === 'lives' ? (C.lives?.limited ? C.lives.left : Infinity) : /^hearts?$/.test(s) ? +(g.health ?? g.hearts) || 0 : +g[s.endsWith('s') ? s : s + 's'] || +g[s] || 0; return compare(v, opOf(c.op, '>='), num(c.value, 1)); }
+    if (c.stat != null) { const g = C.game || {}; const s = /^sparks?$/.test(lc(c.stat)) ? 'coins' : lc(c.stat); const v = s === 'level' || s === 'levels' ? (C.kits?.rpg || C.growth)?.level ?? 1 : s.startsWith('stat:') ? (C.kits?.rpg?.stat?.(s.slice(5)) ?? C.growth?.value?.(s.slice(5)) ?? 0) : s === 'score' ? g.score?.get?.('player') ?? 0 : s === 'time' ? g.time ?? time : s === 'lives' ? (C.lives?.limited ? C.lives.left : Infinity) : /^hearts?$/.test(s) ? +(g.health ?? g.hearts) || 0 : +g[s.endsWith('s') ? s : s + 's'] || +g[s] || 0; return compare(v, opOf(c.op, '>='), num(c.value, 1)); }
     if (c.rule != null) { const cr = findRule(c.rule); return !!cr && (cr.fired > 0) === (c.fired !== false); }
     return true;
   }
